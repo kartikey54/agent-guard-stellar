@@ -37,38 +37,94 @@ export function parseInvoke(stdout, stderr = "") {
   return { outcome: "Error", detail: last, tx };
 }
 
-// The paywall's check: does this transaction carry a vault event that paid
-// `payTo` at least `price` stroops? `rows` are decoded vault events (see audit/).
-export function checkProof(rows, { tx, payTo, price, used = new Set() }) {
-  if (!/^[0-9a-f]{64}$/.test(tx ?? "")) return { ok: false, why: "no payment proof" };
+export const SCHEME = "agentguard-vault";
+export const NETWORK = "stellar-testnet";
+const HEX64 = /^[0-9a-f]{64}$/;
+
+// A fresh 32-byte nonce (hex). The seller puts it in the 402 body; the agent passes it to
+// pay_ref as the payment reference, so the vault event names exactly one purchase.
+export function newNonce() {
+  return Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+// The seller's check. A proof is good only if the vault transaction carries a `paid` or
+// `approved` event that pays `payTo` exactly `price`, with the reference set to the nonce
+// this seller issued for this resource, and the transaction was not used before.
+// `rows` are decoded vault events (see audit/), `data.memo` is hex.
+export function checkProof(rows, { tx, payTo, price, nonce, used = new Set() }) {
+  if (!HEX64.test(tx ?? "")) return { ok: false, why: "no payment proof" };
+  if (!HEX64.test(nonce ?? "")) return { ok: false, why: "unknown or expired nonce" };
   if (used.has(tx)) return { ok: false, why: "proof already used" };
   const hit = rows.find(
     (r) =>
       r.tx === tx &&
       (r.name === "paid" || r.name === "approved") &&
       r.data?.to === payTo &&
-      BigInt(r.data.amount) >= BigInt(price),
+      BigInt(r.data.amount) === BigInt(price) &&
+      r.data?.memo === nonce,
   );
-  return hit ? { ok: true, event: hit.name } : { ok: false, why: "no matching vault payment in that transaction" };
+  return hit
+    ? { ok: true, event: hit.name, payer: hit.agent }
+    : { ok: false, why: "no vault payment in that transaction matches this offer (payee, amount, reference)" };
 }
 
-// Build an x402-style 402 body. The flow is the same as x402 (402, pay, retry with
-// proof), but the proof is the hash of a vault transaction, checked against chain events.
-export function paymentRequired({ resource, description, payTo, price, asset, vault }) {
+// x402 v1 message shapes (402 body, X-PAYMENT, X-PAYMENT-RESPONSE) with a custom scheme:
+// the payer is an AgentGuard vault and the proof is the vault transaction plus the nonce.
+export function paymentRequired({ resource, description, payTo, price, asset, vault, nonce, error = "X-PAYMENT header is required" }) {
   return {
     x402Version: 1,
-    error: "payment required",
+    error,
     accepts: [
       {
-        scheme: "agentguard-vault-tx",
-        network: "stellar-testnet",
+        scheme: SCHEME,
+        network: NETWORK,
         maxAmountRequired: String(price),
         resource,
         description,
+        mimeType: "application/json",
         payTo,
+        maxTimeoutSeconds: 86400,
         asset,
-        extra: { vault, proofHeader: "X-PAYMENT", proof: "hash of the vault transaction that paid payTo" },
+        extra: { vault, nonce, how: "call pay_ref(agent, payTo, maxAmountRequired, nonce) on the vault, then retry with X-PAYMENT" },
       },
     ],
   };
+}
+
+const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64");
+const unb64 = (s) => JSON.parse(Buffer.from(String(s), "base64").toString("utf8"));
+
+export function encodePayment({ tx, nonce }) {
+  return b64({ x402Version: 1, scheme: SCHEME, network: NETWORK, payload: { transaction: tx, nonce } });
+}
+
+export function decodePayment(header) {
+  try {
+    const p = unb64(header);
+    if (p?.x402Version !== 1 || p.scheme !== SCHEME || p.network !== NETWORK) return null;
+    return { tx: String(p.payload?.transaction ?? ""), nonce: String(p.payload?.nonce ?? "") };
+  } catch {
+    return null;
+  }
+}
+
+export function encodePaymentResponse({ tx, payer }) {
+  return b64({ success: true, transaction: tx, network: NETWORK, payer });
+}
+
+export function decodePaymentResponse(header) {
+  try {
+    return unb64(header);
+  } catch {
+    return null;
+  }
+}
+
+// Turn scValToNative output into plain JSON: bigints to strings, bytes to hex.
+export function plain(v) {
+  if (typeof v === "bigint") return v.toString();
+  if (v instanceof Uint8Array) return Buffer.from(v).toString("hex");
+  if (Array.isArray(v)) return v.map(plain);
+  if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, plain(x)]));
+  return v;
 }

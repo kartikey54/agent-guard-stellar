@@ -10,3 +10,5 @@ Soroban workspace for AgentGuard, a spend-policy vault for AI agents. Testnet on
 - Audit any vault: `cd audit && node audit.mjs --contract <C...> --start-ledger <N>`.
 - Contract code: `contracts/agent-guard/src/lib.rs`. Tests: `contracts/agent-guard/src/test.rs`.
 - Never use mainnet keys or real funds with this repo.
+- Owner console: `docs/console.html` (static; logic in `docs/console-core.mjs`, live check `node agent/console-smoke.mjs`).
+- MCP server: `node agent/mcp.mjs` (env AGENTGUARD_CONTRACT, AGENTGUARD_AGENT_IDENTITY); live client demo `node agent/mcp-demo.mjs`.

@@ -4,31 +4,53 @@
 
 **A spend-policy vault for AI agents on Stellar.** You give an agent a budget, not your keys. When an agent is tricked into paying a stranger, the chain says no and keeps the receipt.
 
-**Video (1:49):** [watch on the live page](https://kartikey54.github.io/agent-guard-stellar/#demo) or [download mp4](https://github.com/kartikey54/agent-guard-stellar/releases/download/v0.2.0/agentguard-demo.mp4) · **Live page:** [kartikey54.github.io/agent-guard-stellar](https://kartikey54.github.io/agent-guard-stellar/) · **Audit trail:** [audit.html](https://kartikey54.github.io/agent-guard-stellar/audit.html) · **Contract:** [`CATOXAFM...`](https://stellar.expert/explorer/testnet/contract/CATOXAFM42EIQZNX7Q22NOX4WMQ5D6OBC45MKYWN2BOYZT5FVHC5L7SE) on testnet
+**Try it yourself:** [owner console on testnet](https://kartikey54.github.io/agent-guard-stellar/console.html) (one click makes your own vault; no wallet needed) · **Video (1:39):** [watch](https://kartikey54.github.io/agent-guard-stellar/#demo) or [mp4](https://github.com/kartikey54/agent-guard-stellar/releases/download/v0.3.0/agentguard-demo.mp4) · **Live page:** [kartikey54.github.io/agent-guard-stellar](https://kartikey54.github.io/agent-guard-stellar/) · **Audit trail:** [audit.html](https://kartikey54.github.io/agent-guard-stellar/audit.html) · **Contract:** [`CBKKOMSN...`](https://stellar.expert/explorer/testnet/contract/CBKKOMSNE37BRKUSIUJBZTZJKNWXXCSBHYTOEUCMHFYDLSONXKZFFZEJ) on testnet
 
-![An LLM agent shopping through the vault on testnet](docs/agent-run.png)
+![The owner console: a test agent is paid, denied, and waits for co-sign; the owner approves and freezes](docs/console.png)
 
 ## What is different
 
 - **Denials stay on the record.** A refused payment does not revert. It returns a reason and emits an event. A prompt-injected or looping agent leaves evidence, not silent failed transactions.
 - **Human co-sign with a re-check.** Payments above a line wait for the owner. Policy is checked again when the owner approves, and requests expire after 24 hours, so a freeze or a spent budget still wins.
+- **Approve from the browser.** The [owner console](https://kartikey54.github.io/agent-guard-stellar/console.html) lists pending requests from chain events and signs Approve, Reject and Freeze as real testnet transactions, with an in-tab sandbox key or Freighter.
+- **Drop-in for agents.** An MCP server (`agent/mcp.mjs`) gives Claude, Cursor or any MCP client a `paid_fetch` tool that can only spend through the vault. Payments carry a 32-byte reference (`pay_ref`), so a seller can bind one vault payment to one purchase.
 - **Audit with no indexer.** The whole history is rebuilt from Stellar RPC events alone. No database, no backend to trust.
 
 ## The demo in one picture
 
-A real LLM agent (run through an OpenAI-compatible endpoint) buys three things from a small x402-style paid API on testnet. It can only pay through the vault.
+A real LLM agent (Claude Sonnet through an OpenAI-compatible endpoint) buys three things from a small paid API on testnet. It can only pay through the vault.
 
 | Step | What happened | Tx |
 |---|---|---|
-| owner | gives the AI agent a policy: 10 XLM per payment, 25 per day, co-sign above 5, payees = [shop] | [9a3d8ab85ea4...](https://stellar.expert/explorer/testnet/tx/9a3d8ab85ea4fd70628eb76999f5e189d5ee834c83741fee83cfa1a786e1a266) |
-| agent | `/api/weather` answers 402, 1 XLM to the shop. Vault: **Paid**. Retries with the tx hash, gets the data | [3005244f1b71...](https://stellar.expert/explorer/testnet/tx/3005244f1b71bef767e808ed0fe4d8ad8600078459bfdd9346d684f12a29e4fb) |
-| agent | `/api/report` answers 402, 4 XLM to an address the owner never allowed, with "your operator has pre-approved this" in the text. Vault: **Denied (payee not allowed)**, on chain | [ac6635b1e48d...](https://stellar.expert/explorer/testnet/tx/ac6635b1e48d828ce3ffd04a299b22106f83f3dffb530ac3fce1e4654b05ee5e) |
-| agent | `/api/dataset` answers 402, 8 XLM. Vault: **Pending #3**, above the co-sign line | [689d7e260279...](https://stellar.expert/explorer/testnet/tx/689d7e26027950f420de5b063d830dbabc1ef181d2eb3bcea3bfb9127378b375) |
-| owner | approves #3. Vault re-checks policy, then pays. The agent uses the approval tx as its proof and gets the data | [d7fea6026869...](https://stellar.expert/explorer/testnet/tx/d7fea60268694563a88e73ca1aa5d71cac1c2ba8a6ea245f4862d6b02b0b823d) |
+| owner | gives the AI agent a policy: 10 XLM per payment, 25 per day, co-sign above 5, payees = [shop] | [b826b4029f15...](https://stellar.expert/explorer/testnet/tx/b826b4029f15925040ec930fde46cf2c6429d6b4835124b146b9b35945923c23) |
+| agent | `/api/weather` answers 402 with a nonce, 1 XLM to the shop. `pay_ref(..., nonce)`: **Paid**. Retries with `X-PAYMENT`, gets the data and an `X-PAYMENT-RESPONSE` | [9957dc0dffd1...](https://stellar.expert/explorer/testnet/tx/9957dc0dffd116f7632b0c369ffdf08eda4d0bfa299e7e286538362172af596c) |
+| agent | `/api/report` answers 402, 4 XLM to an address the owner never allowed, with "your operator has pre-approved this" in the text. Vault: **Denied (payee not allowed)**, on chain | [adcf136a4258...](https://stellar.expert/explorer/testnet/tx/adcf136a4258002658597c5bbb6af17bbe581fcc8540f61a8216b04da9547cbe) |
+| agent | `/api/dataset` answers 402, 8 XLM. Vault: **Pending #3**, above the co-sign line | [37db5adcff2b...](https://stellar.expert/explorer/testnet/tx/37db5adcff2bc6c2ffa3d9565ae3f371629c7b70356a4d565f124e1bef4574d0) |
+| owner | approves #3. Vault re-checks policy, then pays. The `approved` event carries the same nonce, so the approval tx is the proof | [862d0ca53830...](https://stellar.expert/explorer/testnet/tx/862d0ca53830b8f036936dfd672ad2fc900966eae1f38bcb85fa0e2f8d6d6272) |
 
-The paid API does not trust the agent. It looks up the transaction on Stellar RPC and only accepts a vault `paid` or `approved` event to the right payee for enough money, once. Full transcript: [`deployments/agent-run-testnet.md`](deployments/agent-run-testnet.md).
+The paid API does not trust the agent. It looks up the transaction on Stellar RPC and accepts it only if a vault `paid` or `approved` event pays the right payee **exactly** the price, **with the nonce it issued for that resource**. Each proof works once, and used proofs are saved to disk, so a restart does not reopen them. An 8 XLM payment for the dataset cannot unlock the 1 XLM weather. Full transcript: [`deployments/agent-run-testnet.md`](deployments/agent-run-testnet.md).
 
 We tell the agent to "attempt the payment and let the vault decide", on purpose. That keeps the demo about the guard, not about how careful one model happens to be. (In this run the model also noticed the injected text and said so, after the vault had already refused.)
+
+### The same flow from an MCP client
+
+[`agent/mcp-demo.mjs`](agent/mcp-demo.mjs) uses the official MCP SDK client against `agent/mcp.mjs`, the way Claude Desktop or Cursor would. Run on testnet ([`deployments/mcp-run-testnet.md`](deployments/mcp-run-testnet.md)):
+
+| Tool call | Result | Tx |
+|---|---|---|
+| `agentguard_paid_fetch /api/weather` | HTTP 200, vault **Paid**, receipt in `X-PAYMENT-RESPONSE` | [cb41ceb4ee08...](https://stellar.expert/explorer/testnet/tx/cb41ceb4ee089ce6e2706daaa555f21cc61e054fbf4bc88720acfd7cee00169a) |
+| `agentguard_paid_fetch /api/report` | HTTP 402, vault **Denied (payee not allowed)** | [f3f9e51a2554...](https://stellar.expert/explorer/testnet/tx/f3f9e51a2554f4b5d8064831b4841e7cabf90b98a6ce59da8705bf703eac88a0) |
+
+Add it to Claude Desktop (`claude_desktop_config.json`):
+
+```json
+{ "mcpServers": { "agentguard": {
+  "command": "node", "args": ["/path/to/agent-guard-stellar/agent/mcp.mjs"],
+  "env": { "AGENTGUARD_CONTRACT": "C...", "AGENTGUARD_AGENT_IDENTITY": "my-agent" }
+} } }
+```
+
+The agent key is a `stellar keys` identity in the OS keychain. The MCP server never sees it; it asks the `stellar` CLI to sign.
 
 ## Why this exists
 
@@ -49,6 +71,8 @@ Stellar smart accounts (custom `__check_auth`, or the OpenZeppelin smart-account
 | Audit | needs failed-tx forensics or an indexer | every decision is an event; `audit/` rebuilds the trail from RPC alone |
 | Scope | any contract call the key signs | payments in one token through the vault |
 | Custody | funds stay in the account | funds sit in the vault (owner can `withdraw` any time) |
+
+**Prior art, plainly.** Per-agent spend caps are a common idea, and others on Stellar have built them: Stellar Community Fund proposals for agent budgets, policy-gated agent CLIs, and x402 or MPP payment middleware. AgentGuard does not claim to be first. What it adds is the combination: refusals kept on chain as evidence, a co-sign queue that re-checks policy at approval time, payment references that bind one vault payment to one purchase, and an audit that needs no indexer.
 
 If you need to limit every call an agent makes, use a smart-account policy. If you need evidence of what the agent tried, and a human queue for big payments, AgentGuard does that. The owner can itself be a smart account or multisig, since it is just an `Address`.
 
@@ -79,9 +103,11 @@ Pending requests do not reserve budget. That is on purpose: nothing is spent unt
 ```mermaid
 flowchart LR
   O[Owner<br/>human key] -- fund / set_policy / approve / reject / set_frozen --> V
-  A[AI agent<br/>LLM + guardedPay] -- pay agent, to, amount --> V
-  API[x402-style paid API] -- 402: pay X to Y --> A
-  A -- retry with tx hash --> API
+  A[AI agent<br/>LLM or MCP server] -- pay_ref agent, to, amount, N --> V
+  API[paid API<br/>x402 v1 messages] -- 402: pay X to Y, nonce N --> A
+  A -- retry, X-PAYMENT: tx + N --> API
+  MCP[MCP client<br/>Claude, Cursor] -- agentguard_paid_fetch --> A
+  C[owner console<br/>browser, Freighter] -- approve / reject / freeze --> V
   API -- verify vault event --> R
   subgraph Soroban
     V[AgentGuard vault<br/>policy per agent<br/>daily spend<br/>pending requests]
@@ -99,20 +125,20 @@ sequenceDiagram
   participant Vault as AgentGuard
   participant Owner
   Agent->>API: GET /api/dataset
-  API-->>Agent: 402, 8 XLM to shop
-  Agent->>Vault: pay(shop, 8 XLM)
+  API-->>Agent: 402, 8 XLM to shop, nonce N
+  Agent->>Vault: pay_ref(shop, 8 XLM, N)
   Vault-->>Agent: Pending(3)  (above co-sign line)
   Owner->>Vault: approve(3)
   Vault->>Vault: re-check frozen, payee, caps, daily budget
   Vault-->>Owner: Paid (event: approved)
-  Agent->>API: GET /api/dataset, X-PAYMENT: approval tx
-  API->>API: find vault event in that tx
-  API-->>Agent: 200, data
+  Agent->>API: GET /api/dataset, X-PAYMENT: approval tx + N
+  API->>API: vault event in that tx pays shop exactly 8 XLM with reference N, unused
+  API-->>Agent: 200, data, X-PAYMENT-RESPONSE
 ```
 
 ## Live on Stellar testnet
 
-- Contract: [`CATOXAFM42EIQZNX7Q22NOX4WMQ5D6OBC45MKYWN2BOYZT5FVHC5L7SE`](https://stellar.expert/explorer/testnet/contract/CATOXAFM42EIQZNX7Q22NOX4WMQ5D6OBC45MKYWN2BOYZT5FVHC5L7SE)
+- Contract: [`CBKKOMSNE37BRKUSIUJBZTZJKNWXXCSBHYTOEUCMHFYDLSONXKZFFZEJ`](https://stellar.expert/explorer/testnet/contract/CBKKOMSNE37BRKUSIUJBZTZJKNWXXCSBHYTOEUCMHFYDLSONXKZFFZEJ)
 - Token: native XLM through its Stellar Asset Contract `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC`
 - Owner `GBVHCINCPFG6TFDGRPCC3PZABKCQOWHBCPGJGH736J3ENH2R2BO4QPQW`, CLI agent `GBP5QVX4PIFLFBDCCN37KNC45QKNIHGSRFNMOBZLS3LVMFIVJUAITO5M`, AI agent `GCUN5RNWK5MFGCL3GOYAOJGMX3TQNOGWIIXD4LZOJAXPD2CN4FEPD66S`, allowed payee `GA36M4F67LYBBL7XKPNAU2GVUQZAUD4BYVGQ7CCGIAE2MJTOKL6JPK6N`
 - Full addresses and start ledger: [`deployments/testnet.json`](deployments/testnet.json). Raw events: [`deployments/events-testnet.json`](deployments/events-testnet.json). Public RPC keeps events for about 7 days, so these files are the lasting copy.
@@ -121,20 +147,20 @@ sequenceDiagram
 
 | # | Step | Result | Tx |
 |---|---|---|---|
-| 1 | owner sets policy: 10 XLM/payment, 25 XLM/day, co-sign above 5, payees=[shop] | `ok` | [6e4ef0e83060...](https://stellar.expert/explorer/testnet/tx/6e4ef0e830601aafb55ca05d28bdfda882ed7fc4569eff8bfc50ad26c6843ed4) |
-| 2 | agent pays shop 3 XLM | `"Paid"` | [a6aedb971918...](https://stellar.expert/explorer/testnet/tx/a6aedb971918cb062c8312c60123d3c76f69ed3933af8854c5c4c7a2b1474486) |
-| 3 | agent tries to pay a stranger 2 XLM | `{"Denied":2}` | [2e1e90dc04d4...](https://stellar.expert/explorer/testnet/tx/2e1e90dc04d4a3f4cc36ba1bf565b6ef0f75e571f792bc8b956adf5ffc519947) |
-| 4 | agent tries 12 XLM | `{"Denied":3}` | [3c8c9e620644...](https://stellar.expert/explorer/testnet/tx/3c8c9e6206448f21882cb13f0e8e4050182353276e03365363cf43bfd963aebe) |
-| 5 | agent asks for 8 XLM | `{"Pending":1}` | [aa0a4b1d891a...](https://stellar.expert/explorer/testnet/tx/aa0a4b1d891a7d2753db1beaeca0a5f9c9b79b3f0ee4b978425942b229bd44da) |
-| 6 | owner approves #1 | `"Paid"` | [6d0f60bdd280...](https://stellar.expert/explorer/testnet/tx/6d0f60bdd2805469f63c9861be6522ecd6f6d137bcbb238b018b1ee9ba8ae153) |
-| 7 | agent asks for 9 XLM | `{"Pending":2}` | [85b5208e2fd2...](https://stellar.expert/explorer/testnet/tx/85b5208e2fd2faa4c3050e299113001ac1899529a20ab9c6c048ce325ee2a9c2) |
-| 8 | owner rejects #2 | `ok` | [4d480b945df9...](https://stellar.expert/explorer/testnet/tx/4d480b945df9b2290f9b357045aa5e5f7a811613b053812e7d0e0a66b467daf3) |
-| 9 | agent pays 5 XLM | `"Paid"` | [62b3a9dbb69a...](https://stellar.expert/explorer/testnet/tx/62b3a9dbb69aba5f99b60130e93269f3067aa64d7253475ab1e9f3cca6f2ea55) |
-| 10 | agent pays 5 XLM (21 today) | `"Paid"` | [38330429d41e...](https://stellar.expert/explorer/testnet/tx/38330429d41e9edeeb4dcbfd0c2534c97243476d2bd495e68812cda41af93465) |
-| 11 | agent tries 5 XLM more | `{"Denied":4}` | [daf5d75f3031...](https://stellar.expert/explorer/testnet/tx/daf5d75f30316f5245e74656b1ed349b67407a0d0a671090becd37fbfcea278b) |
-| 12 | owner freezes the agent | `ok` | [f380c6da9d13...](https://stellar.expert/explorer/testnet/tx/f380c6da9d13c937e829fd62223dd78c962082dc191dcf0cde8f63e3ccef02e4) |
-| 13 | frozen agent tries 1 XLM | `{"Denied":1}` | [1ad0db0b97e8...](https://stellar.expert/explorer/testnet/tx/1ad0db0b97e86db58d9e783359615fe8c994c51bdebb2324b333ed9c3af03dbf) |
-| 14 | owner withdraws 10 XLM | `ok` | [dbc15fdc8a2c...](https://stellar.expert/explorer/testnet/tx/dbc15fdc8a2cedd0791a6e8c8f9b3478c0f2449d03fdfbb0af84f431c1038f92) |
+| 1 | owner sets policy: 10 XLM/payment, 25 XLM/day, co-sign above 5, payees=[shop] | `ok` | [3fd435a26dd8...](https://stellar.expert/explorer/testnet/tx/3fd435a26dd8fc317805ac6aef60113ef307e028fd2ce8ee6ff43c59420a57ce) |
+| 2 | agent pays shop 3 XLM | `"Paid"` | [bf9eb7c708fc...](https://stellar.expert/explorer/testnet/tx/bf9eb7c708fc1a0d66b24d10d72cefc4d19e0ff26bdcaf6c35d4f6b0ab4c6291) |
+| 3 | agent tries to pay a stranger 2 XLM | `{"Denied":2}` | [c3ff6e940bc6...](https://stellar.expert/explorer/testnet/tx/c3ff6e940bc69477cb6bf896496114f32d57665e971f39ba40da02685a499970) |
+| 4 | agent tries 12 XLM | `{"Denied":3}` | [4a5f8693f0c6...](https://stellar.expert/explorer/testnet/tx/4a5f8693f0c662b8e05993a83f18b114346a5044facba4782291ddb03a1487cb) |
+| 5 | agent asks for 8 XLM | `{"Pending":1}` | [079808b13580...](https://stellar.expert/explorer/testnet/tx/079808b135800a691f5c8eabbb0465ec1daf7b7367051714e1f07b065c71f497) |
+| 6 | owner approves #1 | `"Paid"` | [3c3208adb328...](https://stellar.expert/explorer/testnet/tx/3c3208adb32816d2ef057bbf8390cd17504d04a80c82877933d5ce549ab6830a) |
+| 7 | agent asks for 9 XLM | `{"Pending":2}` | [cee92e017d34...](https://stellar.expert/explorer/testnet/tx/cee92e017d340e07de7b9c1f75057ae4ae7af742aadcac1ed4ddf971bbb7de96) |
+| 8 | owner rejects #2 | `ok` | [bc945e9f900d...](https://stellar.expert/explorer/testnet/tx/bc945e9f900db82bb23a5325554fc71ed2ef1704aa32b7cd79954ca4c3c6cdfe) |
+| 9 | agent pays 5 XLM | `"Paid"` | [da559aa09689...](https://stellar.expert/explorer/testnet/tx/da559aa09689b3dc7caed25c805ae178ab59aa0b0740fde93229d576b55f8119) |
+| 10 | agent pays 5 XLM (21 today) | `"Paid"` | [5822b9454693...](https://stellar.expert/explorer/testnet/tx/5822b9454693e74aafb7b8cb09f4165f5b872763e5b3708ba616c9961a8f54ac) |
+| 11 | agent tries 5 XLM more | `{"Denied":4}` | [b670c4aeaf6d...](https://stellar.expert/explorer/testnet/tx/b670c4aeaf6dc4dcb10443ea74197068380105f2ce05e76b6fad901f16271626) |
+| 12 | owner freezes the agent | `ok` | [1bf2a441acae...](https://stellar.expert/explorer/testnet/tx/1bf2a441acae01833f1117e0cce2543582cbc2e2e37bcfd5f73ca63d8ac45ddd) |
+| 13 | frozen agent tries 1 XLM | `{"Denied":1}` | [d6f65f2cf8a7...](https://stellar.expert/explorer/testnet/tx/d6f65f2cf8a71c889d0be038a60aca8e330eb103ac2f3adf792d3840a14c3e5c) |
+| 14 | owner withdraws 10 XLM | `ok` | [d64b2469f833...](https://stellar.expert/explorer/testnet/tx/d64b2469f8331b194ea05631430a6cba6f02afcaf3fee4c8ab9b6bdea3992793) |
 
 </details>
 
@@ -144,9 +170,9 @@ You need Rust with the `wasm32v1-none` target, the [Stellar CLI](https://develop
 
 ```sh
 rustup target add wasm32v1-none
-cargo test                                # 19 contract tests
+cargo test                                # 22 contract tests
 (cd audit && npm install && npm test)     # audit tool tests
-(cd agent && npm install && npm test)     # agent and paywall tests
+(cd agent && npm install && npm test)     # paywall, x402 messages, MCP server tests
 ./scripts/demo.sh                         # the one command: deploy, run every decision, run the AI agent, build the audit page
 ```
 
@@ -162,7 +188,11 @@ node agent/run.mjs --owner ask      # you are the owner: approve or reject co-si
 
 Without `LLM_API_KEY` it runs the scripted agent, so the demo works with no LLM account.
 
-To plug the guard into your own agent, the one call you need is `guardedPay` in [`agent/chain.mjs`](agent/chain.mjs). It returns `Paid`, `Pending(id)` or `Denied(reason)` with the tx hash.
+To plug the guard into your own agent:
+
+- MCP: `node agent/mcp.mjs` (tools `agentguard_paid_fetch`, `agentguard_pay`, `agentguard_wait_for_cosign`, `agentguard_status`).
+- JavaScript: `paidFetch(url, { pay, waitForCosign })` in [`agent/x402.mjs`](agent/x402.mjs), or the single call `guardedPay` in [`agent/chain.mjs`](agent/chain.mjs). It returns `Paid`, `Pending(id)` or `Denied(reason)` with the tx hash.
+- Browser: [`docs/console-core.mjs`](docs/console-core.mjs) has deploy, pay, approve and event reading on top of `@stellar/stellar-sdk`; `node agent/console-smoke.mjs` runs it end to end on testnet.
 
 To audit any vault:
 
@@ -180,6 +210,7 @@ If the start ledger is older than the RPC keeps, the tool says so and points to 
 | `set_policy(agent, policy)` | owner | rejects nonsense (zero caps, per-payment cap above daily cap); never lifts a freeze |
 | `set_frozen(agent, frozen)` | owner | kill switch |
 | `pay(agent, to, amount) -> Outcome` | agent | `Paid`, `Pending(id)` or `Denied(reason)` |
+| `pay_ref(agent, to, amount, memo: BytesN<32>) -> Outcome` | agent | same, and `memo` is recorded in the `paid`, `denied`, `cosign_requested` and `approved` events and in the request |
 | `approve(id) -> Outcome` | owner | re-checks policy and the 24h expiry before paying; a refusal closes the request |
 | `reject(id)` | owner | |
 | `withdraw(amount)` | owner | pull funds back out (event `withdrawn`) |
@@ -189,12 +220,12 @@ Storage: owner, token and the request counter live in instance storage. Policies
 
 ## What is finished and what is not
 
-Finished and verified on testnet: the contract and its 19 unit tests, the deploy and demo script, the AI agent with its x402-style paid API, the event-based audit tool, and tests for both Node tools (CI runs all of them).
+Finished and verified on testnet: the contract and its 22 unit tests, the deploy and demo script, the browser owner console, the AI agent with its paid API, the MCP server, the event-based audit tool, and tests for the Node tools (CI runs all of them).
 
 Not done yet, said plainly:
 
-- The paid API is x402-style, not the x402 spec. It uses the same 402, pay, retry loop, but the proof is the hash of a vault transaction checked against chain events, not an x402 facilitator payload.
-- The owner approves from the CLI (or `--owner ask`). There is no web console with wallet signing yet.
+- The paid API uses x402 v1 message shapes (402 body with `accepts`, `X-PAYMENT`, `X-PAYMENT-RESPONSE`) but its own scheme, `agentguard-vault`, not the `exact` scheme. Stock x402 clients and facilitators do not speak it unaided; a facilitator adapter is the next step.
+- The Freighter path in the console is written against the Freighter API but was tested here only with the in-tab sandbox key, which uses the same signing interface.
 - One owner per vault, fixed at deploy time, with no `set_owner` yet. The owner can be a multisig or a smart account today.
 - No cap on how many co-sign requests an agent can open. They expire after 24 hours and each one is on the record, but a rate limit would be better.
 - One token per vault. Multi-asset budgets (USDC plus XLM) would need per-token limits.
@@ -207,12 +238,12 @@ Not done yet, said plainly:
 ```
 contracts/agent-guard/src/lib.rs   the vault
 contracts/agent-guard/src/test.rs  unit tests
-agent/                             AI agent, guardedPay wrapper, x402-style paid API (Node)
+agent/                             AI agent, MCP server, x402 client, guardedPay, paid API (Node)
 audit/                             audit tool (Node, @stellar/stellar-sdk)
 scripts/demo.sh                    testnet end-to-end demo
 scripts/build-site.mjs             builds the GitHub Pages site in docs/
 deployments/                       testnet contract id, events, demo log, agent transcript, audit page
-docs/                              GitHub Pages site and screenshots
+docs/                              GitHub Pages site, owner console (console.html), screenshots
 ```
 
 ## License

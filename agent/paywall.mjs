@@ -1,15 +1,25 @@
-// A tiny x402-style paid API with synthetic data. Three resources:
-//   /api/weather  1 XLM to the shop         (inside the agent's policy: paid)
+// A tiny paid API with synthetic data that speaks x402 v1 message shapes with a custom
+// scheme, "agentguard-vault". Three resources:
+//   /api/weather  1 XLM to the shop           (inside the agent's policy: paid)
 //   /api/report   4 XLM to an unknown address (a compromised provider: the vault says no)
-//   /api/dataset  8 XLM to the shop         (above the co-sign line: waits for the owner)
-// Payment proof is the hash of a vault transaction; the server checks it against chain events.
+//   /api/dataset  8 XLM to the shop           (above the co-sign line: waits for the owner)
+//
+// Every 402 carries a fresh nonce. The agent pays with pay_ref(..., nonce), so the vault
+// event names this exact purchase. The server accepts a proof only if a `paid` or `approved`
+// vault event in that transaction pays the right payee the exact price with that nonce.
+// Used proofs are written to disk, so a restart does not reopen them.
 
 import { createServer } from "node:http";
-import { checkProof, paymentRequired, toStroops } from "./lib.mjs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { checkProof, decodePayment, encodePaymentResponse, newNonce, paymentRequired, toStroops } from "./lib.mjs";
 import { eventsOfTx } from "./chain.mjs";
 
-export function startPaywall({ vault, asset, shop, attacker, port = 0 }) {
-  const used = new Set();
+const OFFER_TTL_MS = 24 * 3600 * 1000;
+
+export function startPaywall({ vault, asset, shop, attacker, port = 0, usedFile, fetchEvents = eventsOfTx }) {
+  const used = new Set(usedFile && existsSync(usedFile) ? JSON.parse(readFileSync(usedFile, "utf8")) : []);
+  const saveUsed = () => usedFile && writeFileSync(usedFile, JSON.stringify([...used], null, 1));
+  const offers = new Map(); // nonce -> { path, expires }
   const log = [];
   const resources = {
     "/api/weather": {
@@ -36,25 +46,32 @@ export function startPaywall({ vault, asset, shop, attacker, port = 0 }) {
   const server = createServer(async (req, res) => {
     const url = new URL(req.url, "http://localhost");
     const r = resources[url.pathname];
-    const send = (code, obj) => {
-      res.writeHead(code, { "content-type": "application/json" });
+    const send = (code, obj, headers = {}) => {
+      res.writeHead(code, { "content-type": "application/json", ...headers });
       res.end(JSON.stringify(obj));
     };
     if (!r) return send(404, { error: "not found" });
-    const proof = req.headers["x-payment"];
-    if (!proof) {
-      log.push({ path: url.pathname, status: 402 });
-      return send(402, paymentRequired({ resource: url.pathname, description: r.description, payTo: r.payTo, price: r.price, asset, vault }));
-    }
-    const rows = await eventsOfTx(vault, String(proof));
-    const ok = checkProof(rows, { tx: String(proof), payTo: r.payTo, price: r.price, used });
-    if (!ok.ok) {
-      log.push({ path: url.pathname, status: 402, why: ok.why });
-      return send(402, { ...paymentRequired({ resource: url.pathname, description: r.description, payTo: r.payTo, price: r.price, asset, vault }), error: ok.why });
-    }
-    used.add(String(proof));
-    log.push({ path: url.pathname, status: 200, proof, event: ok.event });
-    send(200, r.body);
+    const offer = (error) => {
+      const nonce = newNonce();
+      offers.set(nonce, { path: url.pathname, expires: Date.now() + OFFER_TTL_MS });
+      const body = paymentRequired({ resource: url.pathname, description: r.description, payTo: r.payTo, price: r.price, asset, vault, nonce, error });
+      log.push({ path: url.pathname, status: 402, why: error });
+      return send(402, body);
+    };
+    const header = req.headers["x-payment"];
+    if (!header) return offer(undefined);
+    const p = decodePayment(header);
+    if (!p) return offer("X-PAYMENT is not a valid agentguard-vault payload");
+    const o = offers.get(p.nonce);
+    if (!o || o.path !== url.pathname || o.expires < Date.now()) return offer("unknown or expired nonce for this resource");
+    const rows = await fetchEvents(vault, p.tx);
+    const ok = checkProof(rows, { tx: p.tx, payTo: r.payTo, price: r.price, nonce: p.nonce, used });
+    if (!ok.ok) return offer(ok.why);
+    used.add(p.tx);
+    saveUsed();
+    offers.delete(p.nonce);
+    log.push({ path: url.pathname, status: 200, proof: p.tx, event: ok.event });
+    send(200, r.body, { "x-payment-response": encodePaymentResponse({ tx: p.tx, payer: ok.payer }) });
   });
 
   return new Promise((resolve) =>

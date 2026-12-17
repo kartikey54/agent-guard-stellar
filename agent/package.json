@@ -9,6 +9,8 @@
     "test": "node --test"
   },
   "dependencies": {
-    "@stellar/stellar-sdk": "^17.5.0"
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@stellar/stellar-sdk": "^17.5.0",
+    "zod": "^4.6.7"
   }
 }

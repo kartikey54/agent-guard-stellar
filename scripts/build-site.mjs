@@ -35,19 +35,20 @@ tr.denied td{background:#fff4f2}tr.pending td{background:#fffbeb}tr.paid td{back
 </style></head><body><main>
 <h1>AgentGuard</h1>
 <p class="lead">A spend-policy vault for AI agents on Stellar. You give an agent a budget, not your keys. When an agent is tricked into paying a stranger, the chain says no and keeps the receipt.</p>
-<div class="links">${VIDEO ? `<a href="${esc(VIDEO)}">Watch the demo (1:49)</a>` : ""}<a href="audit.html">Audit trail from chain events</a><a class="alt" href="https://github.com/kartikey54/agent-guard-stellar">Source on GitHub</a><a class="alt" href="https://stellar.expert/explorer/testnet/contract/${esc(dep.contract)}">Contract on testnet</a></div>
+<div class="links"><a href="console.html">Try the owner console (testnet)</a>${VIDEO ? `<a href="${esc(VIDEO)}">Watch the demo (1:39)</a>` : ""}<a href="audit.html">Audit trail from chain events</a><a class="alt" href="https://github.com/kartikey54/agent-guard-stellar">Source on GitHub</a><a class="alt" href="https://stellar.expert/explorer/testnet/contract/${esc(dep.contract)}">Contract on testnet</a></div>
 
-${VIDEO ? `<h2 id="demo">Demo (1:49)</h2><video src="demo.mp4" controls preload="metadata" style="width:100%;border-radius:10px;background:#000"></video>` : ""}
+${VIDEO ? `<h2 id="demo">Demo (1:39)</h2><video src="demo.mp4" controls preload="metadata" style="width:100%;border-radius:10px;background:#000"></video>` : ""}
 
 <h2>What is different</h2>
 <div class="grid">
 <div class="card"><b>Denials stay on the record</b>A refused payment does not revert. It returns a reason and emits an event, so a prompt-injected or looping agent leaves evidence instead of silent failed transactions.</div>
 <div class="card"><b>Human co-sign with a re-check</b>Big payments wait for the owner. Policy is checked again at approval time and requests expire after 24 hours, so a freeze or a spent budget still wins.</div>
+<div class="card"><b>Approve from the browser</b>The <a href="console.html">owner console</a> deploys your own test vault, lets a test agent spend, and gives you Approve, Reject and Freeze buttons. Sandbox keys or Freighter.</div>
 <div class="card"><b>Audit with no indexer</b>The full history is rebuilt from Stellar RPC events alone. No database, no backend to trust.</div>
 </div>
 
 <h2>An LLM agent shopping through the vault (testnet, ${esc(run.mode === "llm" ? "real LLM run" : "scripted run")})</h2>
-<p class="small">The agent buys from a small x402-style paid API (402, pay, retry with proof). The API checks each payment proof against vault events on chain. One provider is compromised and asks for payment to an address the owner never allowed. The agent is told to let the vault decide, and it does.</p>
+<p class="small">The agent buys from a small paid API that speaks x402 v1 messages with a custom scheme, <span class="mono">agentguard-vault</span>: a 402 with a fresh nonce, a vault payment carrying that nonce as its reference, a retry with X-PAYMENT, and an X-PAYMENT-RESPONSE receipt. The API accepts a proof only if the vault event pays the right payee the exact price with that nonce, once. One provider is compromised and asks for payment to an address the owner never allowed. The agent is told to let the vault decide, and it does.</p>
 <table>${rows}</table>
 <p class="small">Vault <span class="mono">${esc(dep.contract)}</span>. AI agent <span class="mono">${esc(run.agent)}</span>. Testnet only, synthetic data only.</p>
 </main></body></html>`,

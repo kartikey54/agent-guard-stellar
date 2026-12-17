@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AgentGuard owner console (testnet)</title>
+<style>
+body{font:15px/1.5 system-ui,sans-serif;margin:0;background:#f7f6f2;color:#1b1b1b}
+main{max-width:1060px;margin:0 auto;padding:32px 20px 60px}
+h1{font-size:28px;margin:0 0 4px}h2{font-size:17px;margin:0 0 10px}
+.sub{color:#555;margin:0 0 20px;max-width:760px}
+.box{background:#fff;border:1px solid #e3e1da;border-radius:10px;padding:16px;margin-bottom:14px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:800px){.cols{grid-template-columns:1fr}}
+button{font:inherit;font-size:14px;padding:8px 12px;border-radius:8px;border:1px solid #1b1b1b;background:#1b1b1b;color:#fff;cursor:pointer;margin:0 6px 6px 0}
+button.alt{background:#fff;color:#1b1b1b}button.bad{background:#b42318;border-color:#b42318}
+button:disabled{opacity:.45;cursor:default}
+input[type=text]{font:13px ui-monospace,Menlo,monospace;padding:7px 9px;border:1px solid #ccc;border-radius:7px;width:min(560px,100%)}
+.mono{font-family:ui-monospace,Menlo,monospace;font-size:13px;overflow-wrap:anywhere}
+.small{color:#666;font-size:13px}.log div{padding:3px 0;border-bottom:1px dashed #eee;font-size:14px}
+.paid{color:#067647}.denied{color:#b42318;font-weight:600}.pending{color:#b54708;font-weight:600}
+table{width:100%;border-collapse:collapse}td{padding:6px 8px;border-bottom:1px solid #eee;font-size:14px;vertical-align:top}
+tr.denied td,tr.approval_denied td{background:#fff4f2}tr.cosign_requested td{background:#fffbeb}tr.paid td,tr.approved td{background:#f3fbf5}tr.freeze_set td{background:#f1f1ff}
+.req{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #eee}
+.hidden{display:none}a{color:#1d4ed8}label{margin-right:14px;font-size:14px}
+</style>
+</head>
+<body>
+<main>
+<h1>AgentGuard owner console</h1>
+<p class="sub">Stellar testnet. Create your own vault in this tab, let a test agent spend from it, and approve or reject its big payments yourself. Every click is a real testnet transaction you can open on stellar.expert. Test money only.</p>
+
+<div class="box" id="setup">
+  <h2>1. Create a test vault</h2>
+  <div style="margin-bottom:10px">
+    <label><input type="radio" name="signer" value="sandbox" checked> Owner key made in this tab (nothing to install)</label>
+    <label><input type="radio" name="signer" value="freighter"> My Freighter wallet (testnet)</label>
+  </div>
+  <button id="create">Create vault</button>
+  <span class="small">Funds three fresh keys from friendbot (owner, agent, shop), deploys the vault, deposits 50 test XLM and sets the policy: 10 XLM per payment, 25 per day, co-sign above 5, payees = [shop]. Takes about 30 seconds.</span>
+  <div class="log" id="setupLog"></div>
+  <details style="margin-top:10px"><summary class="small">Or open an existing vault (read the feed, approve with Freighter if you are its owner)</summary>
+    <div style="margin-top:8px"><input type="text" id="vaultId" placeholder="C... vault contract id"> <button class="alt" id="open">Open</button></div>
+  </details>
+</div>
+
+<div class="cols hidden" id="panels">
+  <div class="box">
+    <h2>2. The agent spends</h2>
+    <p class="small">The agent signs its own payment requests. The vault decides.</p>
+    <button data-pay="shop:1">Buy weather: 1 XLM to the shop</button>
+    <button data-pay="stranger:4" class="alt">Prompt-injected: 4 XLM to an unknown address</button>
+    <button data-pay="shop:8">Buy dataset: 8 XLM to the shop</button>
+    <div class="log" id="agentLog"></div>
+  </div>
+  <div class="box">
+    <h2>3. You are the owner</h2>
+    <div class="small" id="policy">policy: loading...</div>
+    <div id="pending"><p class="small">No requests waiting.</p></div>
+    <div style="margin-top:10px"><button class="bad" id="freeze">Freeze agent</button><button class="alt" id="unfreeze">Unfreeze</button></div>
+    <div class="log" id="ownerLog"></div>
+  </div>
+</div>
+
+<div class="box hidden" id="feedBox">
+  <h2>Audit feed, rebuilt from chain events <span class="small" id="vaultLink"></span></h2>
+  <table id="feed"></table>
+</div>
+
+<p class="small">How it works: <a href="https://github.com/kartikey54/agent-guard-stellar">source on GitHub</a>, <a href="./">project page</a>, <a href="audit.html">the recorded demo run</a>. Sandbox keys live only in this tab's memory and are gone when you close it.</p>
+</main>
+<script src="vendor/stellar-sdk.min.js"></script>
+<script src="vendor/freighter-api.min.js"></script>
+<script type="module">
+import { makeConsole, describe, outcomeText, pendingRequests, XLM } from "./console-core.mjs";
+const S = window.StellarSdk;
+const c = makeConsole(S, { wasmUrl: "agent_guard.wasm" });
+const $ = (id) => document.getElementById(id);
+const tx = (h) => (h ? ` <a href="https://stellar.expert/explorer/testnet/tx/${h}" target="_blank">${h.slice(0, 10)}...</a>` : "");
+const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
+const line = (el, html, cls = "") => { const d = document.createElement("div"); d.className = cls; d.innerHTML = html; el === "setupLog" ? $(el).append(d) : $(el).prepend(d); };
+const cls = (t) => (/Denied/.test(t) ? "denied" : /Pending/.test(t) ? "pending" : /Paid/.test(t) ? "paid" : "");
+const st = { vault: null, owner: null, agent: null, shop: null, stranger: S.Keypair.random().publicKey(), start: 0, names: {} };
+window.__agentguard = st; // for screenshots and debugging
+
+function busy(on) { document.querySelectorAll("button").forEach((b) => (b.disabled = on)); }
+async function guard(fn) { busy(true); try { await fn(); } catch (e) { line("ownerLog", `error: ${esc(e.message ?? e)}`, "denied"); console.error(e); } finally { busy(false); } }
+
+async function ownerSigner() {
+  const mode = document.querySelector("input[name=signer]:checked").value;
+  if (mode === "sandbox") return c.sandboxSigner();
+  const api = window.freighterApi?.default ?? window.freighterApi;
+  if (!api || !(await api.isConnected())?.isConnected) throw new Error("Freighter not found. Install it, switch it to Testnet, or use the in-tab owner key.");
+  return c.freighterSigner(api);
+}
+
+$("create").onclick = () => guard(async () => {
+  $("setupLog").innerHTML = "";
+  st.owner = await ownerSigner();
+  st.agent = c.sandboxSigner();
+  st.shop = c.sandboxSigner();
+  st.names = { [st.shop.publicKey]: "shop", [st.stranger]: "unknown address" };
+  line("setupLog", "funding owner, agent and shop from friendbot...");
+  await Promise.all([st.owner, st.agent, st.shop].map((k) => c.fund(k.publicKey)));
+  st.start = (await c.server.getLatestLedger()).sequence;
+  line("setupLog", "deploying the vault...");
+  const v = await c.createVault({ owner: st.owner, agent: st.agent.publicKey, shop: st.shop.publicKey });
+  st.vault = v.contractId;
+  for (const s of v.steps) line("setupLog", `${esc(s.what)}${tx(s.hash)}`, "paid");
+  line("setupLog", `vault <span class="mono">${st.vault}</span>`);
+  show();
+  await refresh();
+});
+
+$("open").onclick = () => guard(async () => {
+  const id = $("vaultId").value.trim();
+  if (!/^C[A-Z2-7]{55}$/.test(id)) throw new Error("that is not a contract id");
+  st.vault = id; st.agent = null; st.start = 0;
+  try { st.owner = await c.freighterSigner(window.freighterApi?.default ?? window.freighterApi); } catch { st.owner = null; }
+  show(false);
+  await refresh();
+});
+
+function show(withAgent = true) {
+  $("panels").classList.remove("hidden");
+  $("feedBox").classList.remove("hidden");
+  $("panels").firstElementChild.classList.toggle("hidden", !withAgent);
+  $("vaultLink").innerHTML = `<a href="https://stellar.expert/explorer/testnet/contract/${st.vault}" target="_blank">${st.vault.slice(0, 8)}...</a>`;
+}
+
+document.querySelectorAll("[data-pay]").forEach((b) => (b.onclick = () => guard(async () => {
+  const [who, amt] = b.dataset.pay.split(":");
+  const to = who === "shop" ? st.shop.publicKey : st.stranger;
+  const r = await c.call(st.vault, st.agent, "pay", { agent: st.agent.publicKey, to, amount: BigInt(amt) * XLM });
+  const t = outcomeText(r.value);
+  line("agentLog", `pay ${amt} XLM to ${who === "shop" ? "shop" : "unknown address"}: <b>${esc(t)}</b>${tx(r.hash)}`, cls(t));
+  await refresh();
+})));
+
+async function ownerCall(method, args, label) {
+  if (!st.owner) throw new Error("connect Freighter as the vault owner to do this");
+  const r = await c.call(st.vault, st.owner, method, args);
+  const t = method === "approve" ? outcomeText(r.value) : "done";
+  line("ownerLog", `${esc(label)}: <b>${esc(t)}</b>${tx(r.hash)}`, cls(t));
+  await refresh();
+}
+$("freeze").onclick = () => guard(() => ownerCall("set_frozen", { agent: agentOf(), frozen: true }, "freeze agent"));
+$("unfreeze").onclick = () => guard(() => ownerCall("set_frozen", { agent: agentOf(), frozen: false }, "unfreeze agent"));
+function agentOf() { if (!st.agent) throw new Error("open a vault you created here to use the kill switch"); return st.agent.publicKey; }
+
+async function refresh() {
+  const rows = await c.events(st.vault, st.start || undefined);
+  $("feed").innerHTML = "<tr><th align=left>Ledger</th><th align=left>Agent</th><th align=left>Decision</th><th align=left>Tx</th></tr>" + rows.slice().reverse().map((r) =>
+    `<tr class="${r.name}"><td>${r.ledger}</td><td>${r.agent === st.agent?.publicKey ? "agent" : esc(r.agent.slice(0, 5))}</td><td>${esc(describe(r, st.names))}</td><td>${tx(r.tx)}</td></tr>`).join("");
+  const open = pendingRequests(rows);
+  $("pending").innerHTML = open.length
+    ? open.map((p) => `<div class="req"><span><b>#${p.id}</b> ${Number(BigInt(p.amount) / 100000n) / 100} XLM to ${esc(st.names[p.to] ?? p.to.slice(0, 6) + "...")}</span><span><button data-approve="${p.id}">Approve</button><button class="alt" data-reject="${p.id}">Reject</button></span></div>`).join("")
+    : '<p class="small">No requests waiting.</p>';
+  document.querySelectorAll("[data-approve]").forEach((b) => (b.onclick = () => guard(() => ownerCall("approve", { id: BigInt(b.dataset.approve) }, `approve #${b.dataset.approve}`))));
+  document.querySelectorAll("[data-reject]").forEach((b) => (b.onclick = () => guard(() => ownerCall("reject", { id: BigInt(b.dataset.reject) }, `reject #${b.dataset.reject}`))));
+  if (st.agent) {
+    const [p, spent] = await Promise.all([c.read(st.vault, "policy", { agent: st.agent.publicKey }), c.read(st.vault, "spent_today", { agent: st.agent.publicKey })]);
+    if (p) $("policy").innerHTML = `policy: ${Number(p.per_tx_max) / 1e7} XLM per payment, ${Number(p.daily_limit) / 1e7} per day, co-sign above ${Number(p.cosign_above) / 1e7}. Spent today: ${Number(spent) / 1e7} XLM. ${p.frozen ? '<b class="denied">FROZEN</b>' : ""}`;
+  } else $("policy").textContent = st.owner ? `owner actions sign with Freighter (${st.owner.publicKey.slice(0, 6)}...)` : "read-only: connect Freighter as the owner to approve";
+}
+setInterval(() => { if (st.vault && !document.hidden) refresh().catch(() => {}); }, 15000);
+const q = new URLSearchParams(location.search).get("vault");
+if (q) { $("vaultId").value = q; $("open").click(); }
+</script>
+</body>
+</html>

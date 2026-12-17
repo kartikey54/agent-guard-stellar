@@ -13,10 +13,14 @@
 //! Every decision, including denials, is emitted as an event so an auditor can
 //! rebuild the full history from the chain. Denials do not revert: the call returns
 //! `Outcome::Denied(reason)` so the attempt itself is on the record.
+//!
+//! `pay_ref` is `pay` plus a 32-byte reference (for example the hash of an x402
+//! nonce) that is carried into every event and co-sign request, so a seller can
+//! tie one vault payment to one purchase.
 
 use soroban_sdk::{
     contract, contracterror, contractevent, contractimpl, contracttype, panic_with_error, token,
-    Address, Env, Vec,
+    Address, BytesN, Env, Vec,
 };
 
 const DAY_SECONDS: u64 = 86_400;
@@ -61,6 +65,8 @@ pub struct Request {
     pub amount: i128,
     pub created: u64,
     pub status: ReqStatus,
+    /// The reference the agent passed to `pay_ref` (all zeros for `pay`).
+    pub memo: BytesN<32>,
 }
 
 /// Why a payment was refused. Stable numeric codes for off-chain tooling.
@@ -124,6 +130,7 @@ pub struct Paid {
     pub to: Address,
     pub amount: i128,
     pub spent_today: i128,
+    pub memo: BytesN<32>,
 }
 
 #[contractevent]
@@ -133,6 +140,7 @@ pub struct Denied {
     pub to: Address,
     pub amount: i128,
     pub reason: Reason,
+    pub memo: BytesN<32>,
 }
 
 #[contractevent]
@@ -142,6 +150,7 @@ pub struct CosignRequested {
     pub id: u64,
     pub to: Address,
     pub amount: i128,
+    pub memo: BytesN<32>,
 }
 
 #[contractevent]
@@ -151,6 +160,7 @@ pub struct Approved {
     pub id: u64,
     pub to: Address,
     pub amount: i128,
+    pub memo: BytesN<32>,
 }
 
 /// The owner tried to approve, but policy refused. The request is closed.
@@ -193,9 +203,15 @@ fn owner(env: &Env) -> Address {
         .unwrap_or_else(|| panic_with_error!(env, Error::NotInitialized))
 }
 
+fn token_addr(env: &Env) -> Address {
+    env.storage()
+        .instance()
+        .get(&DataKey::Token)
+        .unwrap_or_else(|| panic_with_error!(env, Error::NotInitialized))
+}
+
 fn token_client(env: &Env) -> token::Client<'_> {
-    let addr: Address = env.storage().instance().get(&DataKey::Token).unwrap();
-    token::Client::new(env, &addr)
+    token::Client::new(env, &token_addr(env))
 }
 
 fn bump_instance(env: &Env) {
@@ -350,6 +366,19 @@ impl AgentGuard {
 
     /// Agent: pay `amount` to `to` under its policy.
     pub fn pay(env: Env, agent: Address, to: Address, amount: i128) -> Outcome {
+        let memo = BytesN::from_array(&env, &[0u8; 32]);
+        Self::pay_ref(env, agent, to, amount, memo)
+    }
+
+    /// Agent: like `pay`, with a 32-byte reference that is recorded in the
+    /// `paid`, `denied`, `cosign_requested` and `approved` events.
+    pub fn pay_ref(
+        env: Env,
+        agent: Address,
+        to: Address,
+        amount: i128,
+        memo: BytesN<32>,
+    ) -> Outcome {
         agent.require_auth();
         if amount <= 0 {
             panic_with_error!(&env, Error::BadAmount);
@@ -361,6 +390,7 @@ impl AgentGuard {
                 to,
                 amount,
                 reason: Reason::NoPolicy,
+                memo,
             }
             .publish(&env);
             return Outcome::Denied(Reason::NoPolicy);
@@ -372,12 +402,17 @@ impl AgentGuard {
                 to,
                 amount,
                 reason,
+                memo,
             }
             .publish(&env);
             return Outcome::Denied(reason);
         }
         if amount > p.cosign_above {
-            let id: u64 = env.storage().instance().get(&DataKey::NextId).unwrap();
+            let id: u64 = env
+                .storage()
+                .instance()
+                .get(&DataKey::NextId)
+                .unwrap_or_else(|| panic_with_error!(&env, Error::NotInitialized));
             env.storage().instance().set(&DataKey::NextId, &(id + 1));
             store_req(
                 &env,
@@ -388,6 +423,7 @@ impl AgentGuard {
                     amount,
                     created: env.ledger().timestamp(),
                     status: ReqStatus::Pending,
+                    memo: memo.clone(),
                 },
             );
             CosignRequested {
@@ -395,6 +431,7 @@ impl AgentGuard {
                 id,
                 to,
                 amount,
+                memo,
             }
             .publish(&env);
             return Outcome::Pending(id);
@@ -407,6 +444,7 @@ impl AgentGuard {
             to,
             amount,
             spent_today: total,
+            memo,
         }
         .publish(&env);
         Outcome::Paid
@@ -447,6 +485,7 @@ impl AgentGuard {
             id,
             to: r.to,
             amount: r.amount,
+            memo: r.memo,
         }
         .publish(&env);
         Outcome::Paid
@@ -481,7 +520,7 @@ impl AgentGuard {
     }
 
     pub fn token(env: Env) -> Address {
-        env.storage().instance().get(&DataKey::Token).unwrap()
+        token_addr(&env)
     }
 
     pub fn policy(env: Env, agent: Address) -> Policy {

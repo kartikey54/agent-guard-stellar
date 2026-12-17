@@ -2,7 +2,7 @@
 
 use super::*;
 use soroban_sdk::testutils::{Address as _, Events as _, Ledger};
-use soroban_sdk::{token::StellarAssetClient, vec, Env};
+use soroban_sdk::{token::StellarAssetClient, vec, Env, Event};
 
 struct Setup<'a> {
     env: Env,
@@ -319,4 +319,60 @@ fn every_decision_emits_exactly_one_event() {
     assert_eq!(ours(&s), 1);
     s.guard.approve(&1);
     assert_eq!(ours(&s), 1);
+}
+
+#[test]
+fn pay_ref_carries_the_reference_through_cosign_and_approval() {
+    let s = setup();
+    let memo = BytesN::from_array(&s.env, &[7u8; 32]);
+    assert_eq!(
+        s.guard.pay_ref(&s.agent, &s.shop, &300, &memo),
+        Outcome::Pending(1)
+    );
+    assert_eq!(s.guard.request(&1).memo, memo);
+    assert_eq!(s.guard.approve(&1), Outcome::Paid);
+    let ev = s.env.events().all().filter_by_contract(&s.guard.address);
+    assert_eq!(
+        ev,
+        [Approved {
+            agent: s.agent.clone(),
+            id: 1,
+            to: s.shop.clone(),
+            amount: 300,
+            memo: memo.clone(),
+        }
+        .to_xdr(&s.env, &s.guard.address)]
+    );
+}
+
+#[test]
+fn pay_ref_denial_keeps_the_reference_on_the_record() {
+    let s = setup();
+    let memo = BytesN::from_array(&s.env, &[9u8; 32]);
+    assert_eq!(
+        s.guard.pay_ref(&s.agent, &s.stranger, &100, &memo),
+        Outcome::Denied(Reason::PayeeNotAllowed)
+    );
+    let ev = s.env.events().all().filter_by_contract(&s.guard.address);
+    assert_eq!(
+        ev,
+        [Denied {
+            agent: s.agent.clone(),
+            to: s.stranger.clone(),
+            amount: 100,
+            reason: Reason::PayeeNotAllowed,
+            memo,
+        }
+        .to_xdr(&s.env, &s.guard.address)]
+    );
+}
+
+#[test]
+fn plain_pay_records_a_zero_reference() {
+    let s = setup();
+    assert_eq!(s.guard.pay(&s.agent, &s.shop, &300), Outcome::Pending(1));
+    assert_eq!(
+        s.guard.request(&1).memo,
+        BytesN::from_array(&s.env, &[0u8; 32])
+    );
 }

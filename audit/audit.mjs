@@ -4,7 +4,7 @@
 
 import { rpc, scValToNative } from "@stellar/stellar-sdk";
 import { writeFileSync } from "node:fs";
-import { describe, renderHtml, short, summarize, xlm } from "./lib.mjs";
+import { describe, plain, renderHtml, short, summarize, xlm } from "./lib.mjs";
 
 const RPC = { testnet: "https://soroban-testnet.stellar.org", mainnet: "https://mainnet.sorobanrpc.com" };
 
@@ -32,7 +32,7 @@ async function fetchRows(server, contract, startLedger) {
       rows.push({
         name: String(topics[0]),
         agent: topics[1] ? String(topics[1]) : "",
-        data: scValToNative(e.value),
+        data: plain(scValToNative(e.value)),
         ledger: e.ledger,
         time: e.ledgerClosedAt?.replace("T", " ").replace("Z", ""),
         tx: e.txHash,

@@ -102,7 +102,7 @@ cat > deployments/$NET.json <<JSON
 }
 JSON
 
-say "an AI agent buys from an x402-style paid API through the same vault (LLM if LLM_API_KEY is set, scripted otherwise)"
+say "an AI agent buys from a paid API (x402 v1 messages) through the same vault (LLM if LLM_API_KEY is set, scripted otherwise)"
 (cd agent && { [ -d node_modules ] || npm install --silent --no-audit --no-fund; })
 node agent/run.mjs | tee -a "$LOG"
 

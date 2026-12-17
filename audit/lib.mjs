@@ -25,6 +25,20 @@ export function short(addr) {
   return addr && addr.length > 12 ? `${addr.slice(0, 5)}...${addr.slice(-4)}` : addr;
 }
 
+// scValToNative output to plain JSON: bigints to strings, bytes to hex.
+export function plain(v) {
+  if (typeof v === "bigint") return v.toString();
+  if (v instanceof Uint8Array) return Array.from(v, (b) => b.toString(16).padStart(2, "0")).join("");
+  if (Array.isArray(v)) return v.map(plain);
+  if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, plain(x)]));
+  return v;
+}
+
+// The payment reference from pay_ref, shortened; empty for plain pay (all zeros).
+export function ref(d) {
+  return d?.memo && !/^0+$/.test(d.memo) ? ` [ref ${String(d.memo).slice(0, 8)}]` : "";
+}
+
 // A row is { name, agent, data, ledger, time, tx }.
 export function summarize(rows) {
   const agents = {};
@@ -79,13 +93,13 @@ export function describe(r) {
       return `policy: max ${xlm(p.per_tx_max)} per payment, ${xlm(p.daily_limit)} per day, co-sign above ${xlm(p.cosign_above)}, ${(p.payees ?? []).length} payee(s)`;
     }
     case "paid":
-      return `paid ${xlm(d.amount)} to ${short(d.to)} (today ${xlm(d.spent_today)})`;
+      return `paid ${xlm(d.amount)} to ${short(d.to)} (today ${xlm(d.spent_today)})${ref(d)}`;
     case "denied":
-      return `DENIED ${xlm(d.amount)} to ${short(d.to)}: ${REASONS[d.reason] ?? d.reason}`;
+      return `DENIED ${xlm(d.amount)} to ${short(d.to)}: ${REASONS[d.reason] ?? d.reason}${ref(d)}`;
     case "cosign_requested":
-      return `asked owner to co-sign #${d.id}: ${xlm(d.amount)} to ${short(d.to)}`;
+      return `asked owner to co-sign #${d.id}: ${xlm(d.amount)} to ${short(d.to)}${ref(d)}`;
     case "approved":
-      return `owner approved #${d.id}: ${xlm(d.amount)} to ${short(d.to)}`;
+      return `owner approved #${d.id}: ${xlm(d.amount)} to ${short(d.to)}${ref(d)}`;
     case "rejected":
       return `owner rejected #${d.id}`;
     case "approval_denied":
