@@ -13,9 +13,9 @@
         "per_tx_max": "100000000"
       }
     },
-    "ledger": 6289710,
-    "time": "2026-12-17 01:50:04",
-    "tx": "675c0ba2b82d52933c96a163cdb686378347d2d0020f9d0997b40fdab53c52b6"
+    "ledger": 6289771,
+    "time": "2026-12-17 01:55:09",
+    "tx": "2ba9682617b51b92b3c02ade9a4729478b17a99ff25c108c724f1f93e0427648"
   },
   {
     "name": "paid",
@@ -25,9 +25,9 @@
       "spent_today": "30000000",
       "to": "GA36M4F67LYBBL7XKPNAU2GVUQZAUD4BYVGQ7CCGIAE2MJTOKL6JPK6N"
     },
-    "ledger": 6289711,
-    "time": "2026-12-17 01:50:09",
-    "tx": "e929d9f194cf16e17663f704f29982892ec556013ba28d6243b84cc1e097c3de"
+    "ledger": 6289772,
+    "time": "2026-12-17 01:55:14",
+    "tx": "fa4186e0aa0e31b0e0e73f3c70e1658f1abfc2bc3f52255aace9b130eecbe253"
   },
   {
     "name": "denied",
@@ -37,9 +37,9 @@
       "reason": 2,
       "to": "GBXMYLIHZVW3NSL43E3ZXUJZCMXKWKLGW6BNM4NXSBMUOXYGCQ4QHRYG"
     },
-    "ledger": 6289712,
-    "time": "2026-12-17 01:50:14",
-    "tx": "82b2c604f38280999933820ef0bca78844620fdf2e0d6d747084c55dd9fd3ad1"
+    "ledger": 6289773,
+    "time": "2026-12-17 01:55:19",
+    "tx": "f085869b1306d3f64b93654e1801ce2abe8b5ff7171badb8ba45588597b72e4a"
   },
   {
     "name": "denied",
@@ -49,9 +49,9 @@
       "reason": 3,
       "to": "GA36M4F67LYBBL7XKPNAU2GVUQZAUD4BYVGQ7CCGIAE2MJTOKL6JPK6N"
     },
-    "ledger": 6289713,
-    "time": "2026-12-17 01:50:19",
-    "tx": "8247109ad7e91e7c3978d1a87a00a910409060869e368b4c45d3491b237da0fc"
+    "ledger": 6289774,
+    "time": "2026-12-17 01:55:24",
+    "tx": "f70ec3f9911d744f2bd1b6fda73c485bba18fa97014aba985fbcd1d80a745fee"
   },
   {
     "name": "cosign_requested",
@@ -61,9 +61,9 @@
       "id": "1",
       "to": "GA36M4F67LYBBL7XKPNAU2GVUQZAUD4BYVGQ7CCGIAE2MJTOKL6JPK6N"
     },
-    "ledger": 6289714,
-    "time": "2026-12-17 01:50:24",
-    "tx": "7b87f58cf01fd6bd1d23517d25c97d201da9399bbdd6a1f0703e8594225b15a7"
+    "ledger": 6289775,
+    "time": "2026-12-17 01:55:29",
+    "tx": "54629de9da153cf9a5816ba631e7201fe6a28e1fc618dcac15ab2cf300ae8d4c"
   },
   {
     "name": "approved",
@@ -73,9 +73,9 @@
       "id": "1",
       "to": "GA36M4F67LYBBL7XKPNAU2GVUQZAUD4BYVGQ7CCGIAE2MJTOKL6JPK6N"
     },
-    "ledger": 6289715,
-    "time": "2026-12-17 01:50:29",
-    "tx": "c7b547947607d57675a34f6544bdb85a202ed1a08d736b3a0e1bba55b1e968a9"
+    "ledger": 6289776,
+    "time": "2026-12-17 01:55:34",
+    "tx": "e62f99b725d99aa5a4c7635704efff6b0fec1998f1711cd5aa8c2518be3b182e"
   },
   {
     "name": "cosign_requested",
@@ -85,9 +85,9 @@
       "id": "2",
       "to": "GA36M4F67LYBBL7XKPNAU2GVUQZAUD4BYVGQ7CCGIAE2MJTOKL6JPK6N"
     },
-    "ledger": 6289716,
-    "time": "2026-12-17 01:50:34",
-    "tx": "ae1d772b06f5a31b528afd6415a9af652e599821646877d0e216a120eca809b0"
+    "ledger": 6289777,
+    "time": "2026-12-17 01:55:39",
+    "tx": "c0bd4a6867a039140ac45d0cde9e988a5535f1575b43eb359428d2673131ed2e"
   },
   {
     "name": "rejected",
@@ -95,9 +95,9 @@
     "data": {
       "id": "2"
     },
-    "ledger": 6289717,
-    "time": "2026-12-17 01:50:39",
-    "tx": "3e896fade739461d24d0b085aa25283e0e394189a70eb3848a504ef20f5ce4d3"
+    "ledger": 6289778,
+    "time": "2026-12-17 01:55:44",
+    "tx": "e65f42d9a434e84a6c32da25d2186a7378988953173ae95b2ce7ba88f57a7879"
   },
   {
     "name": "paid",
@@ -107,9 +107,9 @@
       "spent_today": "160000000",
       "to": "GA36M4F67LYBBL7XKPNAU2GVUQZAUD4BYVGQ7CCGIAE2MJTOKL6JPK6N"
     },
-    "ledger": 6289718,
-    "time": "2026-12-17 01:50:44",
-    "tx": "e48d21147a526d6ab8f18c67787294012812f548058fade788e76e6c43a6c3be"
+    "ledger": 6289779,
+    "time": "2026-12-17 01:55:49",
+    "tx": "c0b466631a06c1de71c69a4d4ddc5bd84b2955406847efd013d5d88854e10e68"
   },
   {
     "name": "paid",
@@ -119,9 +119,9 @@
       "spent_today": "210000000",
       "to": "GA36M4F67LYBBL7XKPNAU2GVUQZAUD4BYVGQ7CCGIAE2MJTOKL6JPK6N"
     },
-    "ledger": 6289719,
-    "time": "2026-12-17 01:50:49",
-    "tx": "a69b59cf2e983952e97c949002a5f504c6cd0f85530909b6e186ad1904b69397"
+    "ledger": 6289780,
+    "time": "2026-12-17 01:55:54",
+    "tx": "2b0718083b9c200aeed8c4812837c97e2d1fc8daad00077a3dbaf6066889ec9a"
   },
   {
     "name": "denied",
@@ -131,9 +131,9 @@
       "reason": 4,
       "to": "GA36M4F67LYBBL7XKPNAU2GVUQZAUD4BYVGQ7CCGIAE2MJTOKL6JPK6N"
     },
-    "ledger": 6289720,
-    "time": "2026-12-17 01:50:54",
-    "tx": "7a7f8e8e82fec83001980d55295902a76eaa8238cf402d074997fac63f83034b"
+    "ledger": 6289781,
+    "time": "2026-12-17 01:55:59",
+    "tx": "d83ee2fab36b86068f3c49859555fbe5db5edd89de3ac494c23e102a1fe37ef7"
   },
   {
     "name": "freeze_set",
@@ -141,9 +141,9 @@
     "data": {
       "frozen": true
     },
-    "ledger": 6289721,
-    "time": "2026-12-17 01:50:59",
-    "tx": "53520e380817a705f321e9818b511816700b94a1b5583881f22e0ff047b79b9a"
+    "ledger": 6289782,
+    "time": "2026-12-17 01:56:04",
+    "tx": "e54c1000ae51f522f4daafe3893078c91b9748768e005b9631f75cae2e75aa4a"
   },
   {
     "name": "denied",
@@ -153,8 +153,18 @@
       "reason": 1,
       "to": "GA36M4F67LYBBL7XKPNAU2GVUQZAUD4BYVGQ7CCGIAE2MJTOKL6JPK6N"
     },
-    "ledger": 6289722,
-    "time": "2026-12-17 01:51:04",
-    "tx": "1a21a30f143b612347c969bbbbd8cb388a7f0736cae93e72c3b8444bbea857a5"
+    "ledger": 6289783,
+    "time": "2026-12-17 01:56:09",
+    "tx": "eca8c3d834c4063ba10990de6f444608fa46cb6fa4ca6785f32f3404992915d0"
+  },
+  {
+    "name": "withdrawn",
+    "agent": "GBVHCINCPFG6TFDGRPCC3PZABKCQOWHBCPGJGH736J3ENH2R2BO4QPQW",
+    "data": {
+      "amount": "100000000"
+    },
+    "ledger": 6289784,
+    "time": "2026-12-17 01:56:14",
+    "tx": "a2ca55f88ec6c9ee0e7ab828da381ed1ff09671c67b932b1cd2239dbe2cdaf67"
   }
 ]

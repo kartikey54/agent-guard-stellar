@@ -1,7 +1,14 @@
 // Pure helpers: turn decoded AgentGuard events into an audit summary and an HTML page.
 // Kept free of network calls so they can be unit tested.
 
-export const REASONS = { 1: "frozen", 2: "payee not allowed", 3: "over per-payment cap", 4: "over daily limit" };
+export const REASONS = {
+  1: "frozen",
+  2: "payee not allowed",
+  3: "over per-payment cap",
+  4: "over daily limit",
+  5: "no policy for this agent",
+  6: "request expired",
+};
 
 const STROOPS = 10_000_000n;
 
@@ -24,6 +31,7 @@ export function summarize(rows) {
   const get = (a) =>
     (agents[a] ??= { paid: 0n, payments: 0, denied: 0, deniedBy: {}, pending: new Set(), frozen: false });
   for (const r of rows) {
+    if (r.name === "withdrawn") continue; // owner action, not an agent
     const s = get(r.agent);
     const d = r.data ?? {};
     switch (r.name) {
@@ -45,6 +53,13 @@ export function summarize(rows) {
       case "cosign_requested":
         s.pending.add(String(d.id));
         break;
+      case "approval_denied": {
+        s.pending.delete(String(d.id));
+        s.denied += 1;
+        const why = REASONS[d.reason] ?? `code ${d.reason}`;
+        s.deniedBy[why] = (s.deniedBy[why] ?? 0) + 1;
+        break;
+      }
       case "rejected":
         s.pending.delete(String(d.id));
         break;
@@ -73,6 +88,10 @@ export function describe(r) {
       return `owner approved #${d.id}: ${xlm(d.amount)} to ${short(d.to)}`;
     case "rejected":
       return `owner rejected #${d.id}`;
+    case "approval_denied":
+      return `owner approval of #${d.id} REFUSED by policy: ${REASONS[d.reason] ?? d.reason}`;
+    case "withdrawn":
+      return `owner withdrew ${xlm(d.amount)}`;
     case "freeze_set":
       return d.frozen ? "owner FROZE this agent" : "owner unfroze this agent";
     default:
@@ -111,7 +130,7 @@ h1{font-size:28px;margin:0 0 4px}.sub{color:#666;margin-bottom:24px}
 table{width:100%;border-collapse:collapse;background:#fff;border:1px solid #e3e1da;border-radius:10px;overflow:hidden}
 td,th{padding:8px 10px;border-bottom:1px solid #eee;text-align:left;font-size:14px;vertical-align:top}
 th{background:#fafaf7;font-weight:600}
-tr.denied td{background:#fff4f2}tr.cosign_requested td{background:#fffbeb}tr.approved td,tr.paid td{background:#f3fbf5}
+tr.denied td,tr.approval_denied td{background:#fff4f2}tr.cosign_requested td{background:#fffbeb}tr.approved td,tr.paid td{background:#f3fbf5}
 tr.freeze_set td{background:#f1f1ff}.wrap{overflow-x:auto}a{color:#1d4ed8}
 </style></head><body><main>
 <h1>AgentGuard audit trail</h1>

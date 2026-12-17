@@ -45,7 +45,7 @@ run() { # run <source> <fn> args... ; logs the call, its result and tx hash
 }
 
 say "build"
-$STELLAR contract build >/dev/null 2>&1
+$STELLAR contract build >>"$LOG" 2>&1 || { echo "build failed, see $LOG"; exit 1; }
 
 say "deploy vault (owner = $OWNER_G)"
 TOKEN=$($STELLAR contract id asset --asset native --network $NET)
@@ -86,6 +86,8 @@ run "$AGENT" pay --agent "$AGENT_G" --to "$SHOP_G" --amount "$(xlm 5)"
 say "owner hits the kill switch; the agent is now blocked"
 run "$OWNER" set_frozen --agent "$AGENT_G" --frozen true
 run "$AGENT" pay --agent "$AGENT_G" --to "$SHOP_G" --amount "$(xlm 1)"
+say "owner pulls 10 XLM back out of the vault"
+run "$OWNER" withdraw --amount "$(xlm 10)"
 
 cat > deployments/$NET.json <<JSON
 {

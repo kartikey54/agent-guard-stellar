@@ -135,8 +135,10 @@ fn freeze_blocks_payments_and_pending_approvals() {
     );
     assert_eq!(s.guard.approve(&1), Outcome::Denied(Reason::Frozen));
     assert_eq!(s.token.balance(&s.shop), 0);
+    // refused at approval = closed for good, even after unfreezing
+    assert_eq!(s.guard.request(&1).status, ReqStatus::Closed);
     s.guard.set_frozen(&s.agent, &false);
-    assert_eq!(s.guard.approve(&1), Outcome::Paid);
+    assert_eq!(s.guard.try_approve(&1), Err(Ok(Error::NotPending.into())));
 }
 
 #[test]
@@ -152,12 +154,96 @@ fn approval_rechecks_daily_budget() {
 }
 
 #[test]
-fn agent_without_policy_fails() {
+fn agent_without_policy_is_denied_on_the_record() {
     let s = setup();
     let rogue = Address::generate(&s.env);
     assert_eq!(
-        s.guard.try_pay(&rogue, &s.shop, &1),
-        Err(Ok(Error::NoPolicy.into()))
+        s.guard.pay(&rogue, &s.shop, &1),
+        Outcome::Denied(Reason::NoPolicy)
+    );
+    assert_eq!(
+        s.env
+            .events()
+            .all()
+            .filter_by_contract(&s.guard.address)
+            .events()
+            .len(),
+        1
+    );
+}
+
+#[test]
+fn old_request_expires_before_approval() {
+    let s = setup();
+    s.guard.pay(&s.agent, &s.shop, &400);
+    s.env
+        .ledger()
+        .with_mut(|l| l.timestamp += REQUEST_TTL_SECONDS + 1);
+    assert_eq!(s.guard.approve(&1), Outcome::Denied(Reason::Expired));
+    assert_eq!(s.token.balance(&s.shop), 0);
+}
+
+#[test]
+fn owner_functions_need_the_owner_signature() {
+    let s = setup();
+    let owner_signed = |s: &Setup| s.env.auths().iter().any(|a| a.0 == s.owner);
+    let p = s.guard.policy(&s.agent);
+    s.guard.set_policy(&s.agent, &p);
+    assert!(owner_signed(&s));
+    s.guard.set_frozen(&s.agent, &false);
+    assert!(owner_signed(&s));
+    s.guard.withdraw(&1);
+    assert!(owner_signed(&s));
+    s.guard.pay(&s.agent, &s.shop, &400);
+    s.guard.reject(&1);
+    assert!(owner_signed(&s));
+}
+
+#[test]
+#[should_panic]
+fn set_policy_without_owner_signature_fails() {
+    let env = Env::default();
+    let owner = Address::generate(&env);
+    let agent = Address::generate(&env);
+    let sac = env.register_stellar_asset_contract_v2(owner.clone());
+    let id = env.register(AgentGuard, (owner, sac.address()));
+    let guard = AgentGuardClient::new(&env, &id);
+    // no mock_all_auths: the owner never signed
+    guard.set_policy(
+        &agent,
+        &Policy {
+            per_tx_max: 1,
+            daily_limit: 1,
+            cosign_above: 0,
+            payees: vec![&env],
+            frozen: false,
+        },
+    );
+}
+
+#[test]
+#[should_panic]
+fn pay_without_agent_signature_fails() {
+    let s = setup();
+    s.env.set_auths(&[]);
+    s.guard.pay(&s.agent, &s.shop, &10);
+}
+
+#[test]
+fn huge_amounts_do_not_overflow() {
+    let s = setup();
+    let p = Policy {
+        per_tx_max: i128::MAX,
+        daily_limit: i128::MAX,
+        cosign_above: i128::MAX,
+        payees: vec![&s.env, s.shop.clone()],
+        frozen: false,
+    };
+    s.guard.set_policy(&s.agent, &p);
+    s.guard.pay(&s.agent, &s.shop, &10);
+    assert_eq!(
+        s.guard.pay(&s.agent, &s.shop, &i128::MAX),
+        Outcome::Denied(Reason::OverDaily)
     );
 }
 

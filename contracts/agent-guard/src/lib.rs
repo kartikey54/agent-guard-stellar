@@ -21,6 +21,8 @@ use soroban_sdk::{
 const DAY_SECONDS: u64 = 86_400;
 const TTL_THRESHOLD: u32 = 17_280; // about 1 day of ledgers
 const TTL_EXTEND: u32 = 518_400; // about 30 days of ledgers
+/// A co-sign request must be approved within this many seconds of being made.
+const REQUEST_TTL_SECONDS: u64 = DAY_SECONDS;
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -45,6 +47,8 @@ pub enum ReqStatus {
     Pending,
     Approved,
     Rejected,
+    /// Closed because policy refused it at approval time (frozen, budget spent, expired).
+    Closed,
 }
 
 #[contracttype]
@@ -67,6 +71,8 @@ pub enum Reason {
     PayeeNotAllowed = 2,
     OverPerTx = 3,
     OverDaily = 4,
+    NoPolicy = 5,
+    Expired = 6,
 }
 
 #[contracttype]
@@ -146,6 +152,22 @@ pub struct Approved {
     pub amount: i128,
 }
 
+/// The owner tried to approve, but policy refused. The request is closed.
+#[contractevent]
+pub struct ApprovalDenied {
+    #[topic]
+    pub agent: Address,
+    pub id: u64,
+    pub reason: Reason,
+}
+
+#[contractevent]
+pub struct Withdrawn {
+    #[topic]
+    pub owner: Address,
+    pub amount: i128,
+}
+
 #[contractevent]
 pub struct Rejected {
     #[topic]
@@ -194,6 +216,17 @@ fn get_policy(env: &Env, agent: &Address) -> Policy {
     p
 }
 
+fn try_policy(env: &Env, agent: &Address) -> Option<Policy> {
+    let key = DataKey::Policy(agent.clone());
+    let p: Option<Policy> = env.storage().persistent().get(&key);
+    if p.is_some() {
+        env.storage()
+            .persistent()
+            .extend_ttl(&key, TTL_THRESHOLD, TTL_EXTEND);
+    }
+    p
+}
+
 fn today(env: &Env) -> u64 {
     env.ledger().timestamp() / DAY_SECONDS
 }
@@ -234,10 +267,10 @@ fn check(p: &Policy, to: &Address, amount: i128, spent: i128) -> Option<Reason> 
     if amount > p.per_tx_max {
         return Some(Reason::OverPerTx);
     }
-    if spent + amount > p.daily_limit {
-        return Some(Reason::OverDaily);
+    match spent.checked_add(amount) {
+        Some(total) if total <= p.daily_limit => None,
+        _ => Some(Reason::OverDaily),
     }
-    None
 }
 
 fn store_req(env: &Env, r: &Request) {
@@ -294,6 +327,7 @@ impl AgentGuard {
     /// Owner: kill switch. A frozen agent cannot pay and its pending requests cannot be approved.
     pub fn set_frozen(env: Env, agent: Address, frozen: bool) {
         owner(&env).require_auth();
+        bump_instance(&env);
         let mut p = get_policy(&env, &agent);
         p.frozen = frozen;
         env.storage()
@@ -309,7 +343,16 @@ impl AgentGuard {
             panic_with_error!(&env, Error::BadAmount);
         }
         bump_instance(&env);
-        let p = get_policy(&env, &agent);
+        let Some(p) = try_policy(&env, &agent) else {
+            Denied {
+                agent,
+                to,
+                amount,
+                reason: Reason::NoPolicy,
+            }
+            .publish(&env);
+            return Outcome::Denied(Reason::NoPolicy);
+        };
         let spent = spent_today_of(&env, &agent);
         if let Some(reason) = check(&p, &to, amount, spent) {
             Denied {
@@ -345,29 +388,39 @@ impl AgentGuard {
             return Outcome::Pending(id);
         }
         token_client(&env).transfer(&env.current_contract_address(), &to, &amount);
-        record_spend(&env, &agent, spent + amount);
+        let total = spent + amount; // cannot overflow: check() proved total <= daily_limit
+        record_spend(&env, &agent, total);
         Paid {
             agent,
             to,
             amount,
-            spent_today: spent + amount,
+            spent_today: total,
         }
         .publish(&env);
         Outcome::Paid
     }
 
     /// Owner: co-sign a pending request. Policy is checked again at approval time,
-    /// so a freeze or a spent daily budget still wins.
+    /// so a freeze, a spent daily budget or an old request still wins. A request
+    /// refused here is closed for good; the agent has to ask again.
     pub fn approve(env: Env, id: u64) -> Outcome {
         owner(&env).require_auth();
+        bump_instance(&env);
         let mut r = load_pending(&env, id);
         let p = get_policy(&env, &r.agent);
         let spent = spent_today_of(&env, &r.agent);
-        if let Some(reason) = check(&p, &r.to, r.amount, spent) {
-            Denied {
-                agent: r.agent.clone(),
-                to: r.to.clone(),
-                amount: r.amount,
+        let expired = env.ledger().timestamp() > r.created + REQUEST_TTL_SECONDS;
+        let refusal = if expired {
+            Some(Reason::Expired)
+        } else {
+            check(&p, &r.to, r.amount, spent)
+        };
+        if let Some(reason) = refusal {
+            r.status = ReqStatus::Closed;
+            store_req(&env, &r);
+            ApprovalDenied {
+                agent: r.agent,
+                id,
                 reason,
             }
             .publish(&env);
@@ -390,6 +443,7 @@ impl AgentGuard {
     /// Owner: refuse a pending request.
     pub fn reject(env: Env, id: u64) {
         owner(&env).require_auth();
+        bump_instance(&env);
         let mut r = load_pending(&env, id);
         r.status = ReqStatus::Rejected;
         store_req(&env, &r);
@@ -400,10 +454,12 @@ impl AgentGuard {
     pub fn withdraw(env: Env, amount: i128) {
         let o = owner(&env);
         o.require_auth();
+        bump_instance(&env);
         if amount <= 0 {
             panic_with_error!(&env, Error::BadAmount);
         }
         token_client(&env).transfer(&env.current_contract_address(), &o, &amount);
+        Withdrawn { owner: o, amount }.publish(&env);
     }
 
     // ---- read-only views ----

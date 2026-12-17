@@ -38,9 +38,10 @@ async function fetchRows(server, contract, startLedger) {
         tx: e.txHash,
       });
     }
-    if (res.events.length < 200) break;
+    if (res.events.length < 200) return rows;
     cursor = res.cursor;
   }
+  console.warn("warning: stopped after 10,000 events; pass a later --start-ledger to see the rest");
   return rows;
 }
 

@@ -23,14 +23,18 @@ test("summary counts paid, denied and pending", () => {
     row("approved", { id: 1n, to: SHOP, amount: 50_000_000n }),
     row("rejected", { id: 2n }),
     row("freeze_set", { frozen: true }),
+    row("cosign_requested", { id: 3n, to: SHOP, amount: 50_000_000n }),
+    row("approval_denied", { id: 3n, reason: 6 }),
+    { ...row("withdrawn", { amount: 10n }), agent: "GOWNER" },
   ];
   const s = summarize(rows)[A];
   assert.equal(s.paid, 70_000_000n);
   assert.equal(s.payments, 2);
-  assert.equal(s.denied, 2);
+  assert.equal(s.denied, 3);
   assert.equal(s.pending.size, 0);
   assert.equal(s.frozen, true);
-  assert.deepEqual(s.deniedBy, { "payee not allowed": 1, "over daily limit": 1 });
+  assert.deepEqual(s.deniedBy, { "payee not allowed": 1, "over daily limit": 1, "request expired": 1 });
+  assert.equal(summarize(rows).GOWNER, undefined);
 });
 
 test("describe names the denial reason", () => {
