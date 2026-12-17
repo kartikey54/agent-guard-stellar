@@ -41,8 +41,9 @@ server.registerTool(
     const agent = await me();
     const start = await latestLedger();
     const r = await paidFetch(url, {
+      vault: contract,
       pay: (p) => guardedPay({ contract, agentIdentity: identity, agent, ...p }),
-      waitForCosign: wait_minutes > 0 ? (id) => waitForDecision(contract, id, start, { timeoutMs: wait_minutes * 60_000 }) : undefined,
+      waitForCosign: wait_minutes > 0 ? (id) => waitForDecision(contract, id, start, { source: identity, timeoutMs: wait_minutes * 60_000 }) : undefined,
     });
     if (r.payment) r.payment = explain(r.payment);
     return out(r);
@@ -71,7 +72,7 @@ server.registerTool(
   },
   async ({ request_id, wait_minutes = 5 }) => {
     const start = Math.max(1, (await latestLedger()) - 17_000);
-    return out(explain(await waitForDecision(contract, request_id, start, { timeoutMs: wait_minutes * 60_000 })));
+    return out(explain(await waitForDecision(contract, request_id, start, { source: identity, timeoutMs: wait_minutes * 60_000 })));
   },
 );
 

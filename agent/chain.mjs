@@ -4,8 +4,10 @@
 import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
 import { promisify } from "node:util";
-import { rpc, scValToNative } from "@stellar/stellar-sdk";
+import { createHash } from "node:crypto";
+import { contract as sorobanContract, Networks, rpc, scValToNative } from "@stellar/stellar-sdk";
 import { parseInvoke, plain, toStroops } from "./lib.mjs";
+import { collectEvents } from "../docs/events.mjs";
 
 const execFileP = promisify(execFile);
 // The stellar CLI looks for a project-local .stellar/ in its working directory; the demo keeps
@@ -68,22 +70,24 @@ export async function latestLedger() {
 
 /** Decoded vault events since `startLedger` (same row shape as audit/). */
 export async function vaultEvents(contract, startLedger) {
-  const rows = [];
-  let cursor;
-  for (let page = 0; page < 20; page++) {
-    const req = { filters: [{ type: "contract", contractIds: [contract] }], limit: 200 };
-    if (cursor) req.cursor = cursor;
-    else req.startLedger = startLedger;
-    const res = await server.getEvents(req);
-    for (const e of res.events) {
+  const { rows } = await collectEvents(server.getEvents.bind(server), {
+    contractId: contract,
+    startLedger,
+    decode: (e) => {
       const topics = e.topic.map((t) => scValToNative(t));
-      const data = plain(scValToNative(e.value));
-      rows.push({ name: String(topics[0]), agent: topics[1] ? String(topics[1]) : "", data, ledger: e.ledger, tx: e.txHash });
-    }
-    if (res.events.length < 200) break;
-    cursor = res.cursor;
-  }
+      return { name: String(topics[0]), agent: topics[1] ? String(topics[1]) : "", data: plain(scValToNative(e.value)), ledger: e.ledger, tx: e.txHash };
+    },
+  });
   return rows;
+}
+
+/** The code hash a contract runs and, for an AgentGuard vault, the token it holds. */
+export async function vaultInfo(contractId) {
+  const wasm = await server.getContractWasmByContractId(contractId);
+  const wasmHash = createHash("sha256").update(wasm).digest("hex");
+  const client = await sorobanContract.Client.from({ contractId, networkPassphrase: Networks.TESTNET, rpcUrl: RPC_URL });
+  const token = typeof client.token === "function" ? String((await client.token()).result) : null;
+  return { wasmHash, token };
 }
 
 /** Events in one transaction, found through the ledger it landed in. */
@@ -97,18 +101,36 @@ export async function eventsOfTx(contract, tx) {
   return [];
 }
 
-/** Wait until the owner approves, rejects or the vault refuses request `id`. */
-export async function waitForDecision(contract, id, startLedger, { timeoutMs = 10 * 60_000, everyMs = 5000 } = {}) {
+/**
+ * Wait until the owner approves, rejects or the vault refuses request `id`.
+ * The contract's request(id) view is the source of truth, so this does not depend on how long
+ * the RPC keeps events. Events are read only once the status changes, to find the tx and reason.
+ */
+export async function waitForDecision(contract, id, startLedger, { source, timeoutMs = 10 * 60_000, everyMs = 5000 } = {}) {
   const until = Date.now() + timeoutMs;
-  while (Date.now() < until) {
-    const rows = await vaultEvents(contract, startLedger);
-    const hit = rows.find((r) => ["approved", "rejected", "approval_denied"].includes(r.name) && String(r.data?.id) === String(id));
-    if (hit?.name === "approved") return { outcome: "Paid", tx: hit.tx };
-    if (hit?.name === "rejected") return { outcome: "Rejected", tx: hit.tx };
-    if (hit) return { outcome: "Denied", reason: Number(hit.data.reason), tx: hit.tx };
+  while (true) {
+    const req = source ? await view(contract, source, ["request", "--id", String(id)]) : null;
+    const status = statusOf(req);
+    if (!source || (status && status !== "Pending")) {
+      const rows = await vaultEvents(contract, startLedger);
+      const hit = rows.find((r) => ["approved", "rejected", "approval_denied"].includes(r.name) && String(r.data?.id) === String(id));
+      if (hit?.name === "approved" || status === "Approved") return { outcome: "Paid", tx: hit?.tx };
+      if (hit?.name === "rejected" || status === "Rejected") return { outcome: "Rejected", tx: hit?.tx };
+      if (hit || status === "Closed") return { outcome: "Denied", reason: hit ? Number(hit.data.reason) : undefined, tx: hit?.tx };
+    }
+    if (Date.now() >= until) break;
     await new Promise((r) => setTimeout(r, everyMs));
   }
   return { outcome: "Pending", id, detail: "still waiting for the owner" };
+}
+
+/** Request status from the request(id) view, whatever shape the CLI prints the enum in. */
+export function statusOf(req) {
+  const s = req?.status;
+  if (!s) return null;
+  if (typeof s === "string") return s;
+  if (Array.isArray(s)) return String(s[0]);
+  return String(s.tag ?? Object.keys(s)[0]);
 }
 
 /** Read-only call (simulated, never sent). Returns the parsed JSON value or null. */

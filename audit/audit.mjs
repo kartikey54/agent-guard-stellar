@@ -5,6 +5,7 @@
 import { rpc, scValToNative } from "@stellar/stellar-sdk";
 import { writeFileSync } from "node:fs";
 import { describe, plain, renderHtml, short, summarize, xlm } from "./lib.mjs";
+import { collectEvents } from "../docs/events.mjs";
 
 const RPC = { testnet: "https://soroban-testnet.stellar.org", mainnet: "https://mainnet.sorobanrpc.com" };
 
@@ -20,28 +21,22 @@ function args() {
 }
 
 async function fetchRows(server, contract, startLedger) {
-  const rows = [];
-  let cursor;
-  for (let page = 0; page < 50; page++) {
-    const req = { filters: [{ type: "contract", contractIds: [contract] }], limit: 200 };
-    if (cursor) req.cursor = cursor;
-    else req.startLedger = startLedger;
-    const res = await server.getEvents(req);
-    for (const e of res.events) {
+  const { rows, complete } = await collectEvents(server.getEvents.bind(server), {
+    contractId: contract,
+    startLedger,
+    decode: (e) => {
       const topics = e.topic.map((t) => scValToNative(t));
-      rows.push({
+      return {
         name: String(topics[0]),
         agent: topics[1] ? String(topics[1]) : "",
         data: plain(scValToNative(e.value)),
         ledger: e.ledger,
         time: e.ledgerClosedAt?.replace("T", " ").replace("Z", ""),
         tx: e.txHash,
-      });
-    }
-    if (res.events.length < 200) return rows;
-    cursor = res.cursor;
-  }
-  console.warn("warning: stopped after 10,000 events; pass a later --start-ledger to see the rest");
+      };
+    },
+  });
+  if (!complete) console.warn("warning: stopped before the chain tip; pass a later --start-ledger to see the rest");
   return rows;
 }
 

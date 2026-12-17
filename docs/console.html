@@ -34,7 +34,7 @@ tr.denied td,tr.approval_denied td{background:#fff4f2}tr.cosign_requested td{bac
   <h2>1. Create a test vault</h2>
   <div style="margin-bottom:10px">
     <label><input type="radio" name="signer" value="sandbox" checked> Owner key made in this tab (nothing to install)</label>
-    <label><input type="radio" name="signer" value="freighter"> My Freighter wallet (testnet)</label>
+    <label><input type="radio" name="signer" value="freighter"> My Freighter wallet (testnet, experimental)</label>
   </div>
   <button id="create">Create vault</button>
   <span class="small">Funds three fresh keys from friendbot (owner, agent, shop), deploys the vault, deposits 50 test XLM and sets the policy: 10 XLM per payment, 25 per day, co-sign above 5, payees = [shop]. Takes about 30 seconds.</span>
@@ -72,7 +72,7 @@ tr.denied td,tr.approval_denied td{background:#fff4f2}tr.cosign_requested td{bac
 <script src="vendor/stellar-sdk.min.js"></script>
 <script src="vendor/freighter-api.min.js"></script>
 <script type="module">
-import { makeConsole, describe, outcomeText, pendingRequests, XLM } from "./console-core.mjs";
+import { makeConsole, describe, outcomeText, pendingRequests, reqStatus, XLM } from "./console-core.mjs";
 const S = window.StellarSdk;
 const c = makeConsole(S, { wasmUrl: "agent_guard.wasm" });
 const $ = (id) => document.getElementById(id);
@@ -152,7 +152,10 @@ async function refresh() {
   const rows = await c.events(st.vault, st.start || undefined);
   $("feed").innerHTML = "<tr><th align=left>Ledger</th><th align=left>Agent</th><th align=left>Decision</th><th align=left>Tx</th></tr>" + rows.slice().reverse().map((r) =>
     `<tr class="${r.name}"><td>${r.ledger}</td><td>${r.agent === st.agent?.publicKey ? "agent" : esc(r.agent.slice(0, 5))}</td><td>${esc(describe(r, st.names))}</td><td>${tx(r.tx)}</td></tr>`).join("");
-  const open = pendingRequests(rows);
+  // events find the requests; the contract's request(id) view says whether each is still open
+  const listed = pendingRequests(rows);
+  const live = await Promise.all(listed.map((p) => c.read(st.vault, "request", { id: BigInt(p.id) })));
+  const open = listed.filter((p, i) => !live[i] || reqStatus(live[i]) === "Pending");
   $("pending").innerHTML = open.length
     ? open.map((p) => `<div class="req"><span><b>#${p.id}</b> ${Number(BigInt(p.amount) / 100000n) / 100} XLM to ${esc(st.names[p.to] ?? p.to.slice(0, 6) + "...")}</span><span><button data-approve="${p.id}">Approve</button><button class="alt" data-reject="${p.id}">Reject</button></span></div>`).join("")
     : '<p class="small">No requests waiting.</p>';

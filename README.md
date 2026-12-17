@@ -12,9 +12,10 @@
 
 - **Denials stay on the record.** A refused payment does not revert. It returns a reason and emits an event. A prompt-injected or looping agent leaves evidence, not silent failed transactions.
 - **Human co-sign with a re-check.** Payments above a line wait for the owner. Policy is checked again when the owner approves, and requests expire after 24 hours, so a freeze or a spent budget still wins.
-- **Approve from the browser.** The [owner console](https://kartikey54.github.io/agent-guard-stellar/console.html) lists pending requests from chain events and signs Approve, Reject and Freeze as real testnet transactions, with an in-tab sandbox key or Freighter.
+- **Approve from the browser.** The [owner console](https://kartikey54.github.io/agent-guard-stellar/console.html) finds requests in chain events, confirms each is still open with the contract's `request(id)` view, and signs Approve, Reject and Freeze as real testnet transactions, with an in-tab sandbox key or Freighter.
+- **Sellers can take USDC from any AgentGuard vault.** A paid API checks the paying vault's on-chain code hash and token, then its events. No list of known vaults. [Run on testnet in USDC](#pay-in-usdc-from-any-agentguard-vault).
 - **Drop-in for agents.** An MCP server (`agent/mcp.mjs`) gives Claude, Cursor or any MCP client a `paid_fetch` tool that can only spend through the vault. Payments carry a 32-byte reference (`pay_ref`), so a seller can bind one vault payment to one purchase.
-- **Audit with no indexer.** The whole history is rebuilt from Stellar RPC events alone. No database, no backend to trust.
+- **Audit with no indexer.** The whole history is rebuilt from Stellar RPC events alone, following the RPC cursor to the chain tip. No database, no backend to trust.
 
 ## The demo in one picture
 
@@ -51,6 +52,20 @@ Add it to Claude Desktop (`claude_desktop_config.json`):
 ```
 
 The agent key is a `stellar keys` identity in the OS keychain. The MCP server never sees it; it asks the `stellar` CLI to sign.
+
+### Pay in USDC, from any AgentGuard vault
+
+Agent payments on Stellar are mostly USDC, and a seller cannot know every buyer's vault in advance. The vault takes any SEP-41 token at deploy time, and the paywall can accept any vault whose on-chain code hash is the published AgentGuard hash and whose token is the one the seller prices in. The payer names its vault in `X-PAYMENT`; the seller reads that contract's code hash and `token()` from Stellar RPC before it trusts a single event from it.
+
+[`agent/any-vault-demo.mjs`](agent/any-vault-demo.mjs) runs this on testnet with throwaway keys and Circle's testnet USDC ([`deployments/any-vault-testnet.md`](deployments/any-vault-testnet.md)):
+
+| Step | Result | Tx |
+|---|---|---|
+| A stranger deploys a new vault holding 50 USDC; policy 10 USDC per payment, payees = [shop] | vault `CAYSDDL6...` | [48457644a8c9...](https://stellar.expert/explorer/testnet/tx/48457644a8c9dbad9351be2b9d86f894c9af3401371e0bde38952b89955da19b) |
+| `/api/weather` answers 402: 1 USDC, a nonce, and `vaultWasmHash`. The agent calls `pay_ref` on its own vault | **Paid** | [2f1935c0a3de...](https://stellar.expert/explorer/testnet/tx/2f1935c0a3def1090d77a7f6cc5ae7789d2b8426421fa293427f3e0d2c8ac6e7) |
+| Retry with `X-PAYMENT` naming the new vault. Seller checks code hash, token, then the event | HTTP 200, shop USDC 0 -> 1 | |
+| `/api/report` asks 4 USDC for an address not on the policy | **Denied (payee not allowed)**, on chain | [f2a4fe471f10...](https://stellar.expert/explorer/testnet/tx/f2a4fe471f107896269bb808318b4f9c04a1b0c6e37ad42aed8da0cdeb79f057) |
+| A proof that names a contract which is not an AgentGuard vault | HTTP 402, no events read | |
 
 ## Why this exists
 
@@ -192,7 +207,7 @@ To plug the guard into your own agent:
 
 - MCP: `node agent/mcp.mjs` (tools `agentguard_paid_fetch`, `agentguard_pay`, `agentguard_wait_for_cosign`, `agentguard_status`).
 - JavaScript: `paidFetch(url, { pay, waitForCosign })` in [`agent/x402.mjs`](agent/x402.mjs), or the single call `guardedPay` in [`agent/chain.mjs`](agent/chain.mjs). It returns `Paid`, `Pending(id)` or `Denied(reason)` with the tx hash.
-- Browser: [`docs/console-core.mjs`](docs/console-core.mjs) has deploy, pay, approve and event reading on top of `@stellar/stellar-sdk`; `node agent/console-smoke.mjs` runs it end to end on testnet.
+- Browser: [`docs/console-core.mjs`](docs/console-core.mjs) has deploy, pay, approve and event reading on top of `@stellar/stellar-sdk`; `node agent/console-smoke.mjs` runs it end to end on testnet, and `node agent/any-vault-demo.mjs` runs the USDC, any-vault flow.
 
 To audit any vault:
 
@@ -200,7 +215,7 @@ To audit any vault:
 cd audit && node audit.mjs --contract <C...> --start-ledger <N> --out audit.html
 ```
 
-If the start ledger is older than the RPC keeps, the tool says so and points to the saved events.
+Without `--start-ledger` it reads about the last 24 hours. Stellar RPC scans a limited ledger window per `getEvents` call, so pages can come back empty while later ledgers still hold events; every reader here ([`docs/events.mjs`](docs/events.mjs)) follows the cursor until it reaches the latest ledger. If the start ledger is older than the RPC keeps, the tool says so and points to the saved events.
 
 ## Contract interface
 
@@ -224,11 +239,11 @@ Finished and verified on testnet: the contract and its 22 unit tests, the deploy
 
 Not done yet, said plainly:
 
-- The paid API uses x402 v1 message shapes (402 body with `accepts`, `X-PAYMENT`, `X-PAYMENT-RESPONSE`) but its own scheme, `agentguard-vault`, not the `exact` scheme. Stock x402 clients and facilitators do not speak it unaided; a facilitator adapter is the next step.
-- The Freighter path in the console is written against the Freighter API but was tested here only with the in-tab sandbox key, which uses the same signing interface.
+- The paid API uses x402 v1 message shapes (402 body with `accepts`, `X-PAYMENT`, `X-PAYMENT-RESPONSE`) but its own scheme, `agentguard-vault`, not the `exact` scheme. Put plainly: it is a vault-backed x402-style scheme, and stock x402 clients and facilitators do not speak it unaided. A seller can accept any AgentGuard vault by code hash (shown above in USDC), but a facilitator adapter for the stock `exact` flow is still to do.
+- The Freighter path in the console is written against the Freighter API but was tested here only with the in-tab sandbox key, which uses the same signing interface. The console marks it experimental.
 - One owner per vault, fixed at deploy time, with no `set_owner` yet. The owner can be a multisig or a smart account today.
 - No cap on how many co-sign requests an agent can open. They expire after 24 hours and each one is on the record, but a rate limit would be better.
-- One token per vault. Multi-asset budgets (USDC plus XLM) would need per-token limits.
+- One token per vault, chosen at deploy. Any SEP-41 token works (native XLM and testnet USDC both run on testnet); a vault that budgets two tokens at once would need per-token limits.
 - The daily window is a fixed UTC day from ledger time, not a sliding 24 hours.
 - The audit page labels amounts in XLM with 7 decimals, which is right for any Stellar Asset Contract token but not for custom tokens with other decimals.
 - Not audited. Do not put real money in it.

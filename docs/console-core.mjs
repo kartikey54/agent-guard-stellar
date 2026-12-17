@@ -4,6 +4,8 @@
 //   - a sandbox key made in this tab (friendbot funded, gone when the tab closes), or
 //   - Freighter, for an owner who wants to use their own wallet.
 
+import { collectEvents } from "./events.mjs";
+
 export const RPC_URL = "https://soroban-testnet.stellar.org";
 export const FRIENDBOT = "https://friendbot.stellar.org";
 // sha256 of target/wasm32v1-none/release/agent_guard.wasm (installed on testnet by scripts/demo.sh)
@@ -90,18 +92,20 @@ export function makeConsole(S, { rpcUrl = RPC_URL, wasmUrl } = {}) {
   }
 
   // Deploy a fresh vault owned by `owner`, fund it from the owner, give `agent` a policy.
-  async function createVault({ owner, agent, shop, depositXlm = 50n, policy }) {
+  // `token` is any SEP-41 token contract (default native XLM); amounts use 7 decimals like every
+  // Stellar Asset Contract, so `depositXlm` reads as whole units of that token.
+  async function createVault({ owner, agent, shop, depositXlm = 50n, policy, token = nativeSac, tokenName = "XLM" }) {
     await ensureWasm(owner);
     const deployTx = await S.contract.Client.deploy(
-      { owner: owner.publicKey, token: nativeSac },
+      { owner: owner.publicKey, token },
       { wasmHash: WASM_HASH, networkPassphrase: passphrase, rpcUrl, publicKey: owner.publicKey, signTransaction: owner.signTransaction },
     );
     const sent = await deployTx.signAndSend();
     const contractId = sent.result.options.contractId;
     const steps = [{ what: "deploy vault", hash: sent.sendTransactionResponse?.hash }];
-    const sac = await S.contract.Client.from({ contractId: nativeSac, networkPassphrase: passphrase, rpcUrl, publicKey: owner.publicKey, signTransaction: owner.signTransaction });
+    const sac = await S.contract.Client.from({ contractId: token, networkPassphrase: passphrase, rpcUrl, publicKey: owner.publicKey, signTransaction: owner.signTransaction });
     const dep = await (await sac.transfer({ from: owner.publicKey, to: contractId, amount: depositXlm * XLM })).signAndSend();
-    steps.push({ what: `owner deposits ${depositXlm} XLM`, hash: dep.sendTransactionResponse?.hash });
+    steps.push({ what: `owner deposits ${depositXlm} ${tokenName}`, hash: dep.sendTransactionResponse?.hash });
     const p = policy ?? { per_tx_max: 10n * XLM, daily_limit: 25n * XLM, cosign_above: 5n * XLM, payees: [shop], frozen: false };
     const set = await call(contractId, owner, "set_policy", { agent, policy: p });
     steps.push({ what: "owner sets the agent policy", hash: set.hash });
@@ -111,20 +115,14 @@ export function makeConsole(S, { rpcUrl = RPC_URL, wasmUrl } = {}) {
   // Decoded vault events, oldest first: { name, agent, data, ledger, tx }.
   async function events(contractId, startLedger) {
     if (!startLedger) startLedger = Math.max(1, (await server.getLatestLedger()).sequence - 17_000);
-    const rows = [];
-    let cursor;
-    for (let page = 0; page < 10; page++) {
-      const req = { filters: [{ type: "contract", contractIds: [contractId] }], limit: 200 };
-      if (cursor) req.cursor = cursor;
-      else req.startLedger = startLedger;
-      const res = await server.getEvents(req);
-      for (const e of res.events) {
+    const { rows } = await collectEvents(server.getEvents.bind(server), {
+      contractId,
+      startLedger,
+      decode: (e) => {
         const topics = e.topic.map((t) => S.scValToNative(t));
-        rows.push({ name: String(topics[0]), agent: topics[1] ? String(topics[1]) : "", data: plain(S.scValToNative(e.value)), ledger: e.ledger, tx: e.txHash });
-      }
-      if (res.events.length < 200) break;
-      cursor = res.cursor;
-    }
+        return { name: String(topics[0]), agent: topics[1] ? String(topics[1]) : "", data: plain(S.scValToNative(e.value)), ledger: e.ledger, tx: e.txHash };
+      },
+    });
     return rows;
   }
 
@@ -154,6 +152,15 @@ export function outcomeText(v) {
 }
 
 // Requests asked for but not yet approved, rejected or refused.
+// Status of a Request read through the SDK ({ tag: "Pending" }) or the CLI ("Pending").
+export function reqStatus(req) {
+  const s = req?.status;
+  if (!s) return null;
+  if (typeof s === "string") return s;
+  if (Array.isArray(s)) return String(s[0]);
+  return String(s.tag ?? Object.keys(s)[0]);
+}
+
 export function pendingRequests(rows) {
   const open = new Map();
   for (const r of rows) {

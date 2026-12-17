@@ -12,3 +12,4 @@ Soroban workspace for AgentGuard, a spend-policy vault for AI agents. Testnet on
 - Never use mainnet keys or real funds with this repo.
 - Owner console: `docs/console.html` (static; logic in `docs/console-core.mjs`, live check `node agent/console-smoke.mjs`).
 - MCP server: `node agent/mcp.mjs` (env AGENTGUARD_CONTRACT, AGENTGUARD_AGENT_IDENTITY); live client demo `node agent/mcp-demo.mjs`.
+- Any-vault, USDC paywall check on testnet: `node agent/any-vault-demo.mjs` (writes `deployments/any-vault-testnet.md`). Event reading for every tool: `docs/events.mjs` (follows the RPC cursor to the chain tip).

@@ -70,7 +70,7 @@ export function checkProof(rows, { tx, payTo, price, nonce, used = new Set() }) 
 
 // x402 v1 message shapes (402 body, X-PAYMENT, X-PAYMENT-RESPONSE) with a custom scheme:
 // the payer is an AgentGuard vault and the proof is the vault transaction plus the nonce.
-export function paymentRequired({ resource, description, payTo, price, asset, vault, nonce, error = "X-PAYMENT header is required" }) {
+export function paymentRequired({ resource, description, payTo, price, asset, vault, wasmHash, nonce, error = "X-PAYMENT header is required" }) {
   return {
     x402Version: 1,
     error,
@@ -85,24 +85,36 @@ export function paymentRequired({ resource, description, payTo, price, asset, va
         payTo,
         maxTimeoutSeconds: 86400,
         asset,
-        extra: { vault, nonce, how: "call pay_ref(agent, payTo, maxAmountRequired, nonce) on the vault, then retry with X-PAYMENT" },
+        extra: { vault, ...(wasmHash ? { vaultWasmHash: wasmHash } : {}), nonce, how: "call pay_ref(agent, payTo, maxAmountRequired, nonce) on the vault, then retry with X-PAYMENT" },
       },
     ],
   };
 }
 
+// Should a seller trust events from this vault? Only if it runs the published AgentGuard code
+// (so its events mean what this checker thinks) and holds the token the seller prices in.
+export function acceptVault(info, { wasmHash, asset }) {
+  if (!info) return { ok: false, why: "could not read the paying vault" };
+  if (info.wasmHash !== wasmHash) return { ok: false, why: "paying contract is not an AgentGuard vault (code hash differs)" };
+  if (info.token !== asset) return { ok: false, why: "paying vault holds a different token than this offer" };
+  return { ok: true };
+}
+
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64");
 const unb64 = (s) => JSON.parse(Buffer.from(String(s), "base64").toString("utf8"));
 
-export function encodePayment({ tx, nonce }) {
-  return b64({ x402Version: 1, scheme: SCHEME, network: NETWORK, payload: { transaction: tx, nonce } });
+// `vault` names the paying vault. A seller that accepts any AgentGuard vault (not one pinned
+// address) reads it from here and checks the vault's code before trusting its events.
+export function encodePayment({ tx, nonce, vault }) {
+  return b64({ x402Version: 1, scheme: SCHEME, network: NETWORK, payload: { transaction: tx, nonce, ...(vault ? { vault } : {}) } });
 }
 
 export function decodePayment(header) {
   try {
     const p = unb64(header);
     if (p?.x402Version !== 1 || p.scheme !== SCHEME || p.network !== NETWORK) return null;
-    return { tx: String(p.payload?.transaction ?? ""), nonce: String(p.payload?.nonce ?? "") };
+    const vault = /^C[A-Z2-7]{55}$/.test(p.payload?.vault ?? "") ? p.payload.vault : undefined;
+    return { tx: String(p.payload?.transaction ?? ""), nonce: String(p.payload?.nonce ?? ""), ...(vault ? { vault } : {}) };
   } catch {
     return null;
   }

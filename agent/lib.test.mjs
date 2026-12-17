@@ -65,6 +65,9 @@ test("402 body, X-PAYMENT and X-PAYMENT-RESPONSE follow x402 v1 shapes", () => {
   assert.equal(a.maxAmountRequired, "5");
   assert.equal(a.extra.nonce, nonce);
   assert.deepEqual(decodePayment(encodePayment({ tx: H, nonce })), { tx: H, nonce });
+  const V = "C" + "B".repeat(55);
+  assert.deepEqual(decodePayment(encodePayment({ tx: H, nonce, vault: V })), { tx: H, nonce, vault: V });
+  assert.deepEqual(decodePayment(encodePayment({ tx: H, nonce, vault: "not-a-contract" })), { tx: H, nonce });
   assert.equal(decodePayment("not base64 json"), null);
   assert.equal(decodePayment(Buffer.from(JSON.stringify({ x402Version: 1, scheme: "exact", network: "base" })).toString("base64")), null);
 });

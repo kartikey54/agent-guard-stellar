@@ -43,8 +43,9 @@ ${VIDEO ? `<h2 id="demo">Demo (1:39)</h2><video src="demo.mp4" controls preload=
 <div class="grid">
 <div class="card"><b>Denials stay on the record</b>A refused payment does not revert. It returns a reason and emits an event, so a prompt-injected or looping agent leaves evidence instead of silent failed transactions.</div>
 <div class="card"><b>Human co-sign with a re-check</b>Big payments wait for the owner. Policy is checked again at approval time and requests expire after 24 hours, so a freeze or a spent budget still wins.</div>
-<div class="card"><b>Approve from the browser</b>The <a href="console.html">owner console</a> deploys your own test vault, lets a test agent spend, and gives you Approve, Reject and Freeze buttons. Sandbox keys or Freighter.</div>
-<div class="card"><b>Audit with no indexer</b>The full history is rebuilt from Stellar RPC events alone. No database, no backend to trust.</div>
+<div class="card"><b>Approve from the browser</b>The <a href="console.html">owner console</a> deploys your own test vault, lets a test agent spend, and gives you Approve, Reject and Freeze buttons. Sandbox keys, or Freighter (experimental).</div>
+<div class="card"><b>USDC, from any AgentGuard vault</b>A paid API checks the paying vault's on-chain code hash and token, then its events, so it can take USDC from a vault it has never seen. <a href="https://github.com/kartikey54/agent-guard-stellar/blob/main/deployments/any-vault-testnet.md">Testnet run</a>.</div>
+<div class="card"><b>Audit with no indexer</b>The full history is rebuilt from Stellar RPC events alone, following the RPC cursor to the chain tip. No database, no backend to trust.</div>
 </div>
 
 <h2>An LLM agent shopping through the vault (testnet, ${esc(run.mode === "llm" ? "real LLM run" : "scripted run")})</h2>
