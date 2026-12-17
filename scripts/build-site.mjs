@@ -35,7 +35,9 @@ tr.denied td{background:#fff4f2}tr.pending td{background:#fffbeb}tr.paid td{back
 </style></head><body><main>
 <h1>AgentGuard</h1>
 <p class="lead">A spend-policy vault for AI agents on Stellar. You give an agent a budget, not your keys. When an agent is tricked into paying a stranger, the chain says no and keeps the receipt.</p>
-<div class="links">${VIDEO ? `<a href="${esc(VIDEO)}">Watch the 2 minute demo</a>` : ""}<a href="audit.html">Audit trail from chain events</a><a class="alt" href="https://github.com/kartikey54/agent-guard-stellar">Source on GitHub</a><a class="alt" href="https://stellar.expert/explorer/testnet/contract/${esc(dep.contract)}">Contract on testnet</a></div>
+<div class="links">${VIDEO ? `<a href="${esc(VIDEO)}">Watch the demo (1:49)</a>` : ""}<a href="audit.html">Audit trail from chain events</a><a class="alt" href="https://github.com/kartikey54/agent-guard-stellar">Source on GitHub</a><a class="alt" href="https://stellar.expert/explorer/testnet/contract/${esc(dep.contract)}">Contract on testnet</a></div>
+
+${VIDEO ? `<h2 id="demo">Demo (1:49)</h2><video src="demo.mp4" controls preload="metadata" style="width:100%;border-radius:10px;background:#000"></video>` : ""}
 
 <h2>What is different</h2>
 <div class="grid">

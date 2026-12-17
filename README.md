@@ -4,7 +4,7 @@
 
 **A spend-policy vault for AI agents on Stellar.** You give an agent a budget, not your keys. When an agent is tricked into paying a stranger, the chain says no and keeps the receipt.
 
-**Video (2 min):** VIDEO_LINK · **Live page:** [kartikey54.github.io/agent-guard-stellar](https://kartikey54.github.io/agent-guard-stellar/) · **Audit trail:** [audit.html](https://kartikey54.github.io/agent-guard-stellar/audit.html) · **Contract:** [`CATOXAFM...`](https://stellar.expert/explorer/testnet/contract/CATOXAFM42EIQZNX7Q22NOX4WMQ5D6OBC45MKYWN2BOYZT5FVHC5L7SE) on testnet
+**Video (1:49):** [watch on the live page](https://kartikey54.github.io/agent-guard-stellar/#demo) or [download mp4](https://github.com/kartikey54/agent-guard-stellar/releases/download/v0.2.0/agentguard-demo.mp4) · **Live page:** [kartikey54.github.io/agent-guard-stellar](https://kartikey54.github.io/agent-guard-stellar/) · **Audit trail:** [audit.html](https://kartikey54.github.io/agent-guard-stellar/audit.html) · **Contract:** [`CATOXAFM...`](https://stellar.expert/explorer/testnet/contract/CATOXAFM42EIQZNX7Q22NOX4WMQ5D6OBC45MKYWN2BOYZT5FVHC5L7SE) on testnet
 
 ![An LLM agent shopping through the vault on testnet](docs/agent-run.png)
 
