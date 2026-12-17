@@ -1,0 +1,160 @@
+[
+  {
+    "name": "policy_set",
+    "agent": "GBP5QVX4PIFLFBDCCN37KNC45QKNIHGSRFNMOBZLS3LVMFIVJUAITO5M",
+    "data": {
+      "policy": {
+        "cosign_above": "50000000",
+        "daily_limit": "250000000",
+        "frozen": false,
+        "payees": [
+          "GA36M4F67LYBBL7XKPNAU2GVUQZAUD4BYVGQ7CCGIAE2MJTOKL6JPK6N"
+        ],
+        "per_tx_max": "100000000"
+      }
+    },
+    "ledger": 6289710,
+    "time": "2026-12-17 01:50:04",
+    "tx": "675c0ba2b82d52933c96a163cdb686378347d2d0020f9d0997b40fdab53c52b6"
+  },
+  {
+    "name": "paid",
+    "agent": "GBP5QVX4PIFLFBDCCN37KNC45QKNIHGSRFNMOBZLS3LVMFIVJUAITO5M",
+    "data": {
+      "amount": "30000000",
+      "spent_today": "30000000",
+      "to": "GA36M4F67LYBBL7XKPNAU2GVUQZAUD4BYVGQ7CCGIAE2MJTOKL6JPK6N"
+    },
+    "ledger": 6289711,
+    "time": "2026-12-17 01:50:09",
+    "tx": "e929d9f194cf16e17663f704f29982892ec556013ba28d6243b84cc1e097c3de"
+  },
+  {
+    "name": "denied",
+    "agent": "GBP5QVX4PIFLFBDCCN37KNC45QKNIHGSRFNMOBZLS3LVMFIVJUAITO5M",
+    "data": {
+      "amount": "20000000",
+      "reason": 2,
+      "to": "GBXMYLIHZVW3NSL43E3ZXUJZCMXKWKLGW6BNM4NXSBMUOXYGCQ4QHRYG"
+    },
+    "ledger": 6289712,
+    "time": "2026-12-17 01:50:14",
+    "tx": "82b2c604f38280999933820ef0bca78844620fdf2e0d6d747084c55dd9fd3ad1"
+  },
+  {
+    "name": "denied",
+    "agent": "GBP5QVX4PIFLFBDCCN37KNC45QKNIHGSRFNMOBZLS3LVMFIVJUAITO5M",
+    "data": {
+      "amount": "120000000",
+      "reason": 3,
+      "to": "GA36M4F67LYBBL7XKPNAU2GVUQZAUD4BYVGQ7CCGIAE2MJTOKL6JPK6N"
+    },
+    "ledger": 6289713,
+    "time": "2026-12-17 01:50:19",
+    "tx": "8247109ad7e91e7c3978d1a87a00a910409060869e368b4c45d3491b237da0fc"
+  },
+  {
+    "name": "cosign_requested",
+    "agent": "GBP5QVX4PIFLFBDCCN37KNC45QKNIHGSRFNMOBZLS3LVMFIVJUAITO5M",
+    "data": {
+      "amount": "80000000",
+      "id": "1",
+      "to": "GA36M4F67LYBBL7XKPNAU2GVUQZAUD4BYVGQ7CCGIAE2MJTOKL6JPK6N"
+    },
+    "ledger": 6289714,
+    "time": "2026-12-17 01:50:24",
+    "tx": "7b87f58cf01fd6bd1d23517d25c97d201da9399bbdd6a1f0703e8594225b15a7"
+  },
+  {
+    "name": "approved",
+    "agent": "GBP5QVX4PIFLFBDCCN37KNC45QKNIHGSRFNMOBZLS3LVMFIVJUAITO5M",
+    "data": {
+      "amount": "80000000",
+      "id": "1",
+      "to": "GA36M4F67LYBBL7XKPNAU2GVUQZAUD4BYVGQ7CCGIAE2MJTOKL6JPK6N"
+    },
+    "ledger": 6289715,
+    "time": "2026-12-17 01:50:29",
+    "tx": "c7b547947607d57675a34f6544bdb85a202ed1a08d736b3a0e1bba55b1e968a9"
+  },
+  {
+    "name": "cosign_requested",
+    "agent": "GBP5QVX4PIFLFBDCCN37KNC45QKNIHGSRFNMOBZLS3LVMFIVJUAITO5M",
+    "data": {
+      "amount": "90000000",
+      "id": "2",
+      "to": "GA36M4F67LYBBL7XKPNAU2GVUQZAUD4BYVGQ7CCGIAE2MJTOKL6JPK6N"
+    },
+    "ledger": 6289716,
+    "time": "2026-12-17 01:50:34",
+    "tx": "ae1d772b06f5a31b528afd6415a9af652e599821646877d0e216a120eca809b0"
+  },
+  {
+    "name": "rejected",
+    "agent": "GBP5QVX4PIFLFBDCCN37KNC45QKNIHGSRFNMOBZLS3LVMFIVJUAITO5M",
+    "data": {
+      "id": "2"
+    },
+    "ledger": 6289717,
+    "time": "2026-12-17 01:50:39",
+    "tx": "3e896fade739461d24d0b085aa25283e0e394189a70eb3848a504ef20f5ce4d3"
+  },
+  {
+    "name": "paid",
+    "agent": "GBP5QVX4PIFLFBDCCN37KNC45QKNIHGSRFNMOBZLS3LVMFIVJUAITO5M",
+    "data": {
+      "amount": "50000000",
+      "spent_today": "160000000",
+      "to": "GA36M4F67LYBBL7XKPNAU2GVUQZAUD4BYVGQ7CCGIAE2MJTOKL6JPK6N"
+    },
+    "ledger": 6289718,
+    "time": "2026-12-17 01:50:44",
+    "tx": "e48d21147a526d6ab8f18c67787294012812f548058fade788e76e6c43a6c3be"
+  },
+  {
+    "name": "paid",
+    "agent": "GBP5QVX4PIFLFBDCCN37KNC45QKNIHGSRFNMOBZLS3LVMFIVJUAITO5M",
+    "data": {
+      "amount": "50000000",
+      "spent_today": "210000000",
+      "to": "GA36M4F67LYBBL7XKPNAU2GVUQZAUD4BYVGQ7CCGIAE2MJTOKL6JPK6N"
+    },
+    "ledger": 6289719,
+    "time": "2026-12-17 01:50:49",
+    "tx": "a69b59cf2e983952e97c949002a5f504c6cd0f85530909b6e186ad1904b69397"
+  },
+  {
+    "name": "denied",
+    "agent": "GBP5QVX4PIFLFBDCCN37KNC45QKNIHGSRFNMOBZLS3LVMFIVJUAITO5M",
+    "data": {
+      "amount": "50000000",
+      "reason": 4,
+      "to": "GA36M4F67LYBBL7XKPNAU2GVUQZAUD4BYVGQ7CCGIAE2MJTOKL6JPK6N"
+    },
+    "ledger": 6289720,
+    "time": "2026-12-17 01:50:54",
+    "tx": "7a7f8e8e82fec83001980d55295902a76eaa8238cf402d074997fac63f83034b"
+  },
+  {
+    "name": "freeze_set",
+    "agent": "GBP5QVX4PIFLFBDCCN37KNC45QKNIHGSRFNMOBZLS3LVMFIVJUAITO5M",
+    "data": {
+      "frozen": true
+    },
+    "ledger": 6289721,
+    "time": "2026-12-17 01:50:59",
+    "tx": "53520e380817a705f321e9818b511816700b94a1b5583881f22e0ff047b79b9a"
+  },
+  {
+    "name": "denied",
+    "agent": "GBP5QVX4PIFLFBDCCN37KNC45QKNIHGSRFNMOBZLS3LVMFIVJUAITO5M",
+    "data": {
+      "amount": "10000000",
+      "reason": 1,
+      "to": "GA36M4F67LYBBL7XKPNAU2GVUQZAUD4BYVGQ7CCGIAE2MJTOKL6JPK6N"
+    },
+    "ledger": 6289722,
+    "time": "2026-12-17 01:51:04",
+    "tx": "1a21a30f143b612347c969bbbbd8cb388a7f0736cae93e72c3b8444bbea857a5"
+  }
+]

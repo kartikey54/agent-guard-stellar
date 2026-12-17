@@ -1,0 +1,14 @@
+{
+  "name": "agent-guard-audit",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Rebuild an AgentGuard vault's audit trail from Stellar RPC events",
+  "scripts": {
+    "audit": "node audit.mjs",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "^17.5.0"
+  }
+}

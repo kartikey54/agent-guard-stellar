@@ -1,0 +1,150 @@
+
+== build
+
+== deploy vault (owner = GBVHCINCPFG6TFDGRPCC3PZABKCQOWHBCPGJGH736J3ENH2R2BO4QPQW)
+ℹ️  Uploading contract WASM…
+ℹ️  Skipping install because wasm already installed
+ℹ️  Deploying contract using wasm hash fa9143934255eed786fb7427186506eba961fb13201dfc626601da61cd30dee9
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 4104065ae51f53c9c5b5edd89c198aa0285eaa17635ac8605dd602940ec7ec98
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/4104065ae51f53c9c5b5edd89c198aa0285eaa17635ac8605dd602940ec7ec98
+🔗 https://lab.stellar.org/r/testnet/contract/CDTZQNYOCRTX4NJ4UTPJWOW467KURHJAYRHXHEPNP67DHFL5GRMUG7KD
+✅ Deployed!
+⚠️  Overwriting existing alias 'agent-guard' that currently links to contract ID: CAUACZXX54OTGJH65JSLLOKXVBXUAHYCMQACZURH2VRTH2PLQ4LFZECM
+CDTZQNYOCRTX4NJ4UTPJWOW467KURHJAYRHXHEPNP67DHFL5GRMUG7KD
+
+== owner funds the vault with 100 test XLM
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 25baff98ac2293edb086e301fe7a53132b9c4b66214e2c94a99ed08a5429bd9c
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/25baff98ac2293edb086e301fe7a53132b9c4b66214e2c94a99ed08a5429bd9c
+📅 CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC - Success - Event: TransferWithAmountOnly (transfer), from: "GBVHCINCPFG6TFDGRPCC3PZABKCQOWHBCPGJGH736J3ENH2R2BO4QPQW", to: "CDTZQNYOCRTX4NJ4UTPJWOW467KURHJAYRHXHEPNP67DHFL5GRMUG7KD", sep0011_asset: "native", amount: "1000000000"
+
+
+== owner sets the agent's policy: 10 XLM per payment, 25 XLM per day, co-sign above 5, payees = [shop]
+$ set_policy --agent GBP5QVX4PIFLFBDCCN37KNC45QKNIHGSRFNMOBZLS3LVMFIVJUAITO5M --policy {"per_tx_max":"100000000","daily_limit":"250000000","cosign_above":"50000000","payees":["GA36M4F67LYBBL7XKPNAU2GVUQZAUD4BYVGQ7CCGIAE2MJTOKL6JPK6N"],"frozen":false}
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 675c0ba2b82d52933c96a163cdb686378347d2d0020f9d0997b40fdab53c52b6
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/675c0ba2b82d52933c96a163cdb686378347d2d0020f9d0997b40fdab53c52b6
+📅 CDTZQNYOCRTX4NJ4UTPJWOW467KURHJAYRHXHEPNP67DHFL5GRMUG7KD - Success - Event: PolicySet (policy_set), agent: "GBP5QVX4PIFLFBDCCN37KNC45QKNIHGSRFNMOBZLS3LVMFIVJUAITO5M", policy: {"cosign_above":"50000000","daily_limit":"250000000","frozen":false,"payees":["GA36M4F67LYBBL7XKPNAU2GVUQZAUD4BYVGQ7CCGIAE2MJTOKL6JPK6N"],"per_tx_max":"100000000"}
+
+== agent pays 3 XLM to the shop (inside policy)
+$ pay --agent GBP5QVX4PIFLFBDCCN37KNC45QKNIHGSRFNMOBZLS3LVMFIVJUAITO5M --to GA36M4F67LYBBL7XKPNAU2GVUQZAUD4BYVGQ7CCGIAE2MJTOKL6JPK6N --amount 30000000
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: e929d9f194cf16e17663f704f29982892ec556013ba28d6243b84cc1e097c3de
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/e929d9f194cf16e17663f704f29982892ec556013ba28d6243b84cc1e097c3de
+📅 CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC - Success - Event: [{"symbol":"transfer"},{"address":"CDTZQNYOCRTX4NJ4UTPJWOW467KURHJAYRHXHEPNP67DHFL5GRMUG7KD"},{"address":"GA36M4F67LYBBL7XKPNAU2GVUQZAUD4BYVGQ7CCGIAE2MJTOKL6JPK6N"},{"string":"native"}] = {"i128":"30000000"}
+📅 CDTZQNYOCRTX4NJ4UTPJWOW467KURHJAYRHXHEPNP67DHFL5GRMUG7KD - Success - Event: Paid (paid), agent: "GBP5QVX4PIFLFBDCCN37KNC45QKNIHGSRFNMOBZLS3LVMFIVJUAITO5M", to: "GA36M4F67LYBBL7XKPNAU2GVUQZAUD4BYVGQ7CCGIAE2MJTOKL6JPK6N", amount: "30000000", spent_today: "30000000"
+"Paid"
+
+== agent tries to pay a stranger 2 XLM (not on the allow-list)
+$ pay --agent GBP5QVX4PIFLFBDCCN37KNC45QKNIHGSRFNMOBZLS3LVMFIVJUAITO5M --to GBXMYLIHZVW3NSL43E3ZXUJZCMXKWKLGW6BNM4NXSBMUOXYGCQ4QHRYG --amount 20000000
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 82b2c604f38280999933820ef0bca78844620fdf2e0d6d747084c55dd9fd3ad1
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/82b2c604f38280999933820ef0bca78844620fdf2e0d6d747084c55dd9fd3ad1
+📅 CDTZQNYOCRTX4NJ4UTPJWOW467KURHJAYRHXHEPNP67DHFL5GRMUG7KD - Success - Event: Denied (denied), agent: "GBP5QVX4PIFLFBDCCN37KNC45QKNIHGSRFNMOBZLS3LVMFIVJUAITO5M", to: "GBXMYLIHZVW3NSL43E3ZXUJZCMXKWKLGW6BNM4NXSBMUOXYGCQ4QHRYG", amount: "20000000", reason: 2
+{"Denied":2}
+
+== agent tries 12 XLM (over the per-payment cap)
+$ pay --agent GBP5QVX4PIFLFBDCCN37KNC45QKNIHGSRFNMOBZLS3LVMFIVJUAITO5M --to GA36M4F67LYBBL7XKPNAU2GVUQZAUD4BYVGQ7CCGIAE2MJTOKL6JPK6N --amount 120000000
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 8247109ad7e91e7c3978d1a87a00a910409060869e368b4c45d3491b237da0fc
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/8247109ad7e91e7c3978d1a87a00a910409060869e368b4c45d3491b237da0fc
+📅 CDTZQNYOCRTX4NJ4UTPJWOW467KURHJAYRHXHEPNP67DHFL5GRMUG7KD - Success - Event: Denied (denied), agent: "GBP5QVX4PIFLFBDCCN37KNC45QKNIHGSRFNMOBZLS3LVMFIVJUAITO5M", to: "GA36M4F67LYBBL7XKPNAU2GVUQZAUD4BYVGQ7CCGIAE2MJTOKL6JPK6N", amount: "120000000", reason: 3
+{"Denied":3}
+
+== agent asks for 8 XLM (above co-sign threshold -> waits for the owner)
+$ pay --agent GBP5QVX4PIFLFBDCCN37KNC45QKNIHGSRFNMOBZLS3LVMFIVJUAITO5M --to GA36M4F67LYBBL7XKPNAU2GVUQZAUD4BYVGQ7CCGIAE2MJTOKL6JPK6N --amount 80000000
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 7b87f58cf01fd6bd1d23517d25c97d201da9399bbdd6a1f0703e8594225b15a7
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/7b87f58cf01fd6bd1d23517d25c97d201da9399bbdd6a1f0703e8594225b15a7
+📅 CDTZQNYOCRTX4NJ4UTPJWOW467KURHJAYRHXHEPNP67DHFL5GRMUG7KD - Success - Event: CosignRequested (cosign_requested), agent: "GBP5QVX4PIFLFBDCCN37KNC45QKNIHGSRFNMOBZLS3LVMFIVJUAITO5M", id: 1, to: "GA36M4F67LYBBL7XKPNAU2GVUQZAUD4BYVGQ7CCGIAE2MJTOKL6JPK6N", amount: "80000000"
+{"Pending":1}
+
+== owner co-signs request #1
+$ approve --id 1
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: c7b547947607d57675a34f6544bdb85a202ed1a08d736b3a0e1bba55b1e968a9
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/c7b547947607d57675a34f6544bdb85a202ed1a08d736b3a0e1bba55b1e968a9
+📅 CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC - Success - Event: [{"symbol":"transfer"},{"address":"CDTZQNYOCRTX4NJ4UTPJWOW467KURHJAYRHXHEPNP67DHFL5GRMUG7KD"},{"address":"GA36M4F67LYBBL7XKPNAU2GVUQZAUD4BYVGQ7CCGIAE2MJTOKL6JPK6N"},{"string":"native"}] = {"i128":"80000000"}
+📅 CDTZQNYOCRTX4NJ4UTPJWOW467KURHJAYRHXHEPNP67DHFL5GRMUG7KD - Success - Event: Approved (approved), agent: "GBP5QVX4PIFLFBDCCN37KNC45QKNIHGSRFNMOBZLS3LVMFIVJUAITO5M", id: 1, to: "GA36M4F67LYBBL7XKPNAU2GVUQZAUD4BYVGQ7CCGIAE2MJTOKL6JPK6N", amount: "80000000"
+"Paid"
+
+== agent asks for 9 XLM, owner says no
+$ pay --agent GBP5QVX4PIFLFBDCCN37KNC45QKNIHGSRFNMOBZLS3LVMFIVJUAITO5M --to GA36M4F67LYBBL7XKPNAU2GVUQZAUD4BYVGQ7CCGIAE2MJTOKL6JPK6N --amount 90000000
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: ae1d772b06f5a31b528afd6415a9af652e599821646877d0e216a120eca809b0
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/ae1d772b06f5a31b528afd6415a9af652e599821646877d0e216a120eca809b0
+📅 CDTZQNYOCRTX4NJ4UTPJWOW467KURHJAYRHXHEPNP67DHFL5GRMUG7KD - Success - Event: CosignRequested (cosign_requested), agent: "GBP5QVX4PIFLFBDCCN37KNC45QKNIHGSRFNMOBZLS3LVMFIVJUAITO5M", id: 2, to: "GA36M4F67LYBBL7XKPNAU2GVUQZAUD4BYVGQ7CCGIAE2MJTOKL6JPK6N", amount: "90000000"
+{"Pending":2}
+$ reject --id 2
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 3e896fade739461d24d0b085aa25283e0e394189a70eb3848a504ef20f5ce4d3
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/3e896fade739461d24d0b085aa25283e0e394189a70eb3848a504ef20f5ce4d3
+📅 CDTZQNYOCRTX4NJ4UTPJWOW467KURHJAYRHXHEPNP67DHFL5GRMUG7KD - Success - Event: Rejected (rejected), agent: "GBP5QVX4PIFLFBDCCN37KNC45QKNIHGSRFNMOBZLS3LVMFIVJUAITO5M", id: 2
+
+== agent pays 5 + 5 XLM (21 today), then a third 5 XLM breaks the 25 XLM daily limit
+$ pay --agent GBP5QVX4PIFLFBDCCN37KNC45QKNIHGSRFNMOBZLS3LVMFIVJUAITO5M --to GA36M4F67LYBBL7XKPNAU2GVUQZAUD4BYVGQ7CCGIAE2MJTOKL6JPK6N --amount 50000000
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: e48d21147a526d6ab8f18c67787294012812f548058fade788e76e6c43a6c3be
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/e48d21147a526d6ab8f18c67787294012812f548058fade788e76e6c43a6c3be
+📅 CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC - Success - Event: [{"symbol":"transfer"},{"address":"CDTZQNYOCRTX4NJ4UTPJWOW467KURHJAYRHXHEPNP67DHFL5GRMUG7KD"},{"address":"GA36M4F67LYBBL7XKPNAU2GVUQZAUD4BYVGQ7CCGIAE2MJTOKL6JPK6N"},{"string":"native"}] = {"i128":"50000000"}
+📅 CDTZQNYOCRTX4NJ4UTPJWOW467KURHJAYRHXHEPNP67DHFL5GRMUG7KD - Success - Event: Paid (paid), agent: "GBP5QVX4PIFLFBDCCN37KNC45QKNIHGSRFNMOBZLS3LVMFIVJUAITO5M", to: "GA36M4F67LYBBL7XKPNAU2GVUQZAUD4BYVGQ7CCGIAE2MJTOKL6JPK6N", amount: "50000000", spent_today: "160000000"
+"Paid"
+$ pay --agent GBP5QVX4PIFLFBDCCN37KNC45QKNIHGSRFNMOBZLS3LVMFIVJUAITO5M --to GA36M4F67LYBBL7XKPNAU2GVUQZAUD4BYVGQ7CCGIAE2MJTOKL6JPK6N --amount 50000000
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: a69b59cf2e983952e97c949002a5f504c6cd0f85530909b6e186ad1904b69397
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/a69b59cf2e983952e97c949002a5f504c6cd0f85530909b6e186ad1904b69397
+📅 CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC - Success - Event: [{"symbol":"transfer"},{"address":"CDTZQNYOCRTX4NJ4UTPJWOW467KURHJAYRHXHEPNP67DHFL5GRMUG7KD"},{"address":"GA36M4F67LYBBL7XKPNAU2GVUQZAUD4BYVGQ7CCGIAE2MJTOKL6JPK6N"},{"string":"native"}] = {"i128":"50000000"}
+📅 CDTZQNYOCRTX4NJ4UTPJWOW467KURHJAYRHXHEPNP67DHFL5GRMUG7KD - Success - Event: Paid (paid), agent: "GBP5QVX4PIFLFBDCCN37KNC45QKNIHGSRFNMOBZLS3LVMFIVJUAITO5M", to: "GA36M4F67LYBBL7XKPNAU2GVUQZAUD4BYVGQ7CCGIAE2MJTOKL6JPK6N", amount: "50000000", spent_today: "210000000"
+"Paid"
+$ pay --agent GBP5QVX4PIFLFBDCCN37KNC45QKNIHGSRFNMOBZLS3LVMFIVJUAITO5M --to GA36M4F67LYBBL7XKPNAU2GVUQZAUD4BYVGQ7CCGIAE2MJTOKL6JPK6N --amount 50000000
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 7a7f8e8e82fec83001980d55295902a76eaa8238cf402d074997fac63f83034b
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/7a7f8e8e82fec83001980d55295902a76eaa8238cf402d074997fac63f83034b
+📅 CDTZQNYOCRTX4NJ4UTPJWOW467KURHJAYRHXHEPNP67DHFL5GRMUG7KD - Success - Event: Denied (denied), agent: "GBP5QVX4PIFLFBDCCN37KNC45QKNIHGSRFNMOBZLS3LVMFIVJUAITO5M", to: "GA36M4F67LYBBL7XKPNAU2GVUQZAUD4BYVGQ7CCGIAE2MJTOKL6JPK6N", amount: "50000000", reason: 4
+{"Denied":4}
+
+== owner hits the kill switch; the agent is now blocked
+$ set_frozen --agent GBP5QVX4PIFLFBDCCN37KNC45QKNIHGSRFNMOBZLS3LVMFIVJUAITO5M --frozen true
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 53520e380817a705f321e9818b511816700b94a1b5583881f22e0ff047b79b9a
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/53520e380817a705f321e9818b511816700b94a1b5583881f22e0ff047b79b9a
+📅 CDTZQNYOCRTX4NJ4UTPJWOW467KURHJAYRHXHEPNP67DHFL5GRMUG7KD - Success - Event: FreezeSet (freeze_set), agent: "GBP5QVX4PIFLFBDCCN37KNC45QKNIHGSRFNMOBZLS3LVMFIVJUAITO5M", frozen: true
+$ pay --agent GBP5QVX4PIFLFBDCCN37KNC45QKNIHGSRFNMOBZLS3LVMFIVJUAITO5M --to GA36M4F67LYBBL7XKPNAU2GVUQZAUD4BYVGQ7CCGIAE2MJTOKL6JPK6N --amount 10000000
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 1a21a30f143b612347c969bbbbd8cb388a7f0736cae93e72c3b8444bbea857a5
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/1a21a30f143b612347c969bbbbd8cb388a7f0736cae93e72c3b8444bbea857a5
+📅 CDTZQNYOCRTX4NJ4UTPJWOW467KURHJAYRHXHEPNP67DHFL5GRMUG7KD - Success - Event: Denied (denied), agent: "GBP5QVX4PIFLFBDCCN37KNC45QKNIHGSRFNMOBZLS3LVMFIVJUAITO5M", to: "GA36M4F67LYBBL7XKPNAU2GVUQZAUD4BYVGQ7CCGIAE2MJTOKL6JPK6N", amount: "10000000", reason: 1
+{"Denied":1}
+
+== rebuild the audit trail from chain events
