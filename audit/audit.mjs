@@ -52,7 +52,22 @@ if (!start) {
   const latest = await server.getLatestLedger();
   start = Math.max(1, latest.sequence - 17_000); // about the last 24 hours
 }
-const rows = await fetchRows(server, o.contract, start);
+let rows;
+try {
+  rows = await fetchRows(server, o.contract, start);
+} catch (err) {
+  const msg = String(err?.message ?? err);
+  if (/startLedger|ledger range|out of range|must be (between|within)/i.test(msg)) {
+    console.error(`The RPC no longer has events from ledger ${start}.`);
+    console.error("Public Stellar RPC keeps events for about 7 days. Options:");
+    console.error("  - run without --start-ledger to read the last 24 hours");
+    console.error("  - point --rpc at an RPC node with longer retention");
+    console.error("  - for the demo vault in this repo, the saved trail is deployments/events-testnet.json");
+    console.error(`(RPC said: ${msg})`);
+    process.exit(3);
+  }
+  throw err;
+}
 
 for (const r of rows) console.log(`${r.ledger}  ${short(r.agent).padEnd(12)}  ${describe(r)}`);
 const sum = summarize(rows);

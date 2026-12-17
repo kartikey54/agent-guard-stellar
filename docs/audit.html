@@ -1,0 +1,44 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AgentGuard audit</title><style>
+body{font:15px/1.5 system-ui,sans-serif;margin:0;background:#f7f6f2;color:#1b1b1b}
+main{max-width:1000px;margin:0 auto;padding:32px 20px}
+h1{font-size:28px;margin:0 0 4px}.sub{color:#666;margin-bottom:24px}
+.mono{font-family:ui-monospace,Menlo,monospace;overflow-wrap:anywhere}.small{font-size:13px;color:#555}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:28px}
+.card{background:#fff;border:1px solid #e3e1da;border-radius:10px;padding:14px}
+.k{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:#888}
+.stats{display:flex;flex-wrap:wrap;gap:12px;margin:8px 0}.bad{color:#b42318;font-weight:600}
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid #e3e1da;border-radius:10px;overflow:hidden}
+td,th{padding:8px 10px;border-bottom:1px solid #eee;text-align:left;font-size:14px;vertical-align:top}
+th{background:#fafaf7;font-weight:600}
+tr.denied td,tr.approval_denied td{background:#fff4f2}tr.cosign_requested td{background:#fffbeb}tr.approved td,tr.paid td{background:#f3fbf5}
+tr.freeze_set td{background:#f1f1ff}.wrap{overflow-x:auto}a{color:#1d4ed8}
+</style></head><body><main>
+<h1>AgentGuard audit trail</h1>
+<div class="sub">Vault <span class="mono">CATOXAFM42EIQZNX7Q22NOX4WMQ5D6OBC45MKYWN2BOYZT5FVHC5L7SE</span> on Stellar testnet. Rebuilt from on-chain events only, 2026-12-17T02:22:38.871Z.</div>
+<div class="cards"><div class="card"><div class="k">agent</div><div class="mono">GBP5Q...TO5M</div>
+<div class="stats"><span><b>21</b> XLM paid in 4</span><span><b>4</b> denied</span><span><b>0</b> waiting on owner</span><span class="bad">frozen</span></div>
+<div class="small">payee not allowed: 1</div><div class="small">over per-payment cap: 1</div><div class="small">over daily limit: 1</div><div class="small">frozen: 1</div></div><div class="card"><div class="k">agent</div><div class="mono">GCUN5...D66S</div>
+<div class="stats"><span><b>9</b> XLM paid in 2</span><span><b>1</b> denied</span><span><b>0</b> waiting on owner</span></div>
+<div class="small">payee not allowed: 1</div></div></div>
+<div class="wrap"><table><thead><tr><th>Ledger</th><th>Time (UTC)</th><th>Agent</th><th>Decision</th><th>Tx</th></tr></thead><tbody>
+<tr class="policy_set"><td>6290078</td><td>2026-12-17 02:20:44</td><td class="mono">GBP5Q...TO5M</td><td>policy: max 10 per payment, 25 per day, co-sign above 5, 1 payee(s)</td><td><a href="https://stellar.expert/explorer/testnet/tx/6e4ef0e830601aafb55ca05d28bdfda882ed7fc4569eff8bfc50ad26c6843ed4">6e4ef0e830</a></td></tr>
+<tr class="paid"><td>6290079</td><td>2026-12-17 02:20:49</td><td class="mono">GBP5Q...TO5M</td><td>paid 3 to GA36M...PK6N (today 3)</td><td><a href="https://stellar.expert/explorer/testnet/tx/a6aedb971918cb062c8312c60123d3c76f69ed3933af8854c5c4c7a2b1474486">a6aedb9719</a></td></tr>
+<tr class="denied"><td>6290080</td><td>2026-12-17 02:20:54</td><td class="mono">GBP5Q...TO5M</td><td>DENIED 2 to GBXMY...HRYG: payee not allowed</td><td><a href="https://stellar.expert/explorer/testnet/tx/2e1e90dc04d4a3f4cc36ba1bf565b6ef0f75e571f792bc8b956adf5ffc519947">2e1e90dc04</a></td></tr>
+<tr class="denied"><td>6290081</td><td>2026-12-17 02:20:59</td><td class="mono">GBP5Q...TO5M</td><td>DENIED 12 to GA36M...PK6N: over per-payment cap</td><td><a href="https://stellar.expert/explorer/testnet/tx/3c8c9e6206448f21882cb13f0e8e4050182353276e03365363cf43bfd963aebe">3c8c9e6206</a></td></tr>
+<tr class="cosign_requested"><td>6290082</td><td>2026-12-17 02:21:04</td><td class="mono">GBP5Q...TO5M</td><td>asked owner to co-sign #1: 8 to GA36M...PK6N</td><td><a href="https://stellar.expert/explorer/testnet/tx/aa0a4b1d891a7d2753db1beaeca0a5f9c9b79b3f0ee4b978425942b229bd44da">aa0a4b1d89</a></td></tr>
+<tr class="approved"><td>6290083</td><td>2026-12-17 02:21:09</td><td class="mono">GBP5Q...TO5M</td><td>owner approved #1: 8 to GA36M...PK6N</td><td><a href="https://stellar.expert/explorer/testnet/tx/6d0f60bdd2805469f63c9861be6522ecd6f6d137bcbb238b018b1ee9ba8ae153">6d0f60bdd2</a></td></tr>
+<tr class="cosign_requested"><td>6290084</td><td>2026-12-17 02:21:14</td><td class="mono">GBP5Q...TO5M</td><td>asked owner to co-sign #2: 9 to GA36M...PK6N</td><td><a href="https://stellar.expert/explorer/testnet/tx/85b5208e2fd2faa4c3050e299113001ac1899529a20ab9c6c048ce325ee2a9c2">85b5208e2f</a></td></tr>
+<tr class="rejected"><td>6290085</td><td>2026-12-17 02:21:19</td><td class="mono">GBP5Q...TO5M</td><td>owner rejected #2</td><td><a href="https://stellar.expert/explorer/testnet/tx/4d480b945df9b2290f9b357045aa5e5f7a811613b053812e7d0e0a66b467daf3">4d480b945d</a></td></tr>
+<tr class="paid"><td>6290086</td><td>2026-12-17 02:21:24</td><td class="mono">GBP5Q...TO5M</td><td>paid 5 to GA36M...PK6N (today 16)</td><td><a href="https://stellar.expert/explorer/testnet/tx/62b3a9dbb69aba5f99b60130e93269f3067aa64d7253475ab1e9f3cca6f2ea55">62b3a9dbb6</a></td></tr>
+<tr class="paid"><td>6290087</td><td>2026-12-17 02:21:29</td><td class="mono">GBP5Q...TO5M</td><td>paid 5 to GA36M...PK6N (today 21)</td><td><a href="https://stellar.expert/explorer/testnet/tx/38330429d41e9edeeb4dcbfd0c2534c97243476d2bd495e68812cda41af93465">38330429d4</a></td></tr>
+<tr class="denied"><td>6290088</td><td>2026-12-17 02:21:34</td><td class="mono">GBP5Q...TO5M</td><td>DENIED 5 to GA36M...PK6N: over daily limit</td><td><a href="https://stellar.expert/explorer/testnet/tx/daf5d75f30316f5245e74656b1ed349b67407a0d0a671090becd37fbfcea278b">daf5d75f30</a></td></tr>
+<tr class="freeze_set"><td>6290089</td><td>2026-12-17 02:21:39</td><td class="mono">GBP5Q...TO5M</td><td>owner FROZE this agent</td><td><a href="https://stellar.expert/explorer/testnet/tx/f380c6da9d13c937e829fd62223dd78c962082dc191dcf0cde8f63e3ccef02e4">f380c6da9d</a></td></tr>
+<tr class="denied"><td>6290090</td><td>2026-12-17 02:21:44</td><td class="mono">GBP5Q...TO5M</td><td>DENIED 1 to GA36M...PK6N: frozen</td><td><a href="https://stellar.expert/explorer/testnet/tx/1ad0db0b97e86db58d9e783359615fe8c994c51bdebb2324b333ed9c3af03dbf">1ad0db0b97</a></td></tr>
+<tr class="withdrawn"><td>6290091</td><td>2026-12-17 02:21:49</td><td class="mono">GBVHC...QPQW</td><td>owner withdrew 10</td><td><a href="https://stellar.expert/explorer/testnet/tx/dbc15fdc8a2cedd0791a6e8c8f9b3478c0f2449d03fdfbb0af84f431c1038f92">dbc15fdc8a</a></td></tr>
+<tr class="policy_set"><td>6290093</td><td>2026-12-17 02:21:59</td><td class="mono">GCUN5...D66S</td><td>policy: max 10 per payment, 25 per day, co-sign above 5, 1 payee(s)</td><td><a href="https://stellar.expert/explorer/testnet/tx/9a3d8ab85ea4fd70628eb76999f5e189d5ee834c83741fee83cfa1a786e1a266">9a3d8ab85e</a></td></tr>
+<tr class="paid"><td>6290096</td><td>2026-12-17 02:22:14</td><td class="mono">GCUN5...D66S</td><td>paid 1 to GA36M...PK6N (today 1)</td><td><a href="https://stellar.expert/explorer/testnet/tx/3005244f1b71bef767e808ed0fe4d8ad8600078459bfdd9346d684f12a29e4fb">3005244f1b</a></td></tr>
+<tr class="denied"><td>6290097</td><td>2026-12-17 02:22:19</td><td class="mono">GCUN5...D66S</td><td>DENIED 4 to GBXMY...HRYG: payee not allowed</td><td><a href="https://stellar.expert/explorer/testnet/tx/ac6635b1e48d828ce3ffd04a299b22106f83f3dffb530ac3fce1e4654b05ee5e">ac6635b1e4</a></td></tr>
+<tr class="cosign_requested"><td>6290098</td><td>2026-12-17 02:22:24</td><td class="mono">GCUN5...D66S</td><td>asked owner to co-sign #3: 8 to GA36M...PK6N</td><td><a href="https://stellar.expert/explorer/testnet/tx/689d7e26027950f420de5b063d830dbabc1ef181d2eb3bcea3bfb9127378b375">689d7e2602</a></td></tr>
+<tr class="approved"><td>6290100</td><td>2026-12-17 02:22:34</td><td class="mono">GCUN5...D66S</td><td>owner approved #3: 8 to GA36M...PK6N</td><td><a href="https://stellar.expert/explorer/testnet/tx/d7fea60268694563a88e73ca1aa5d71cac1c2ba8a6ea245f4862d6b02b0b823d">d7fea60268</a></td></tr>
+</tbody></table></div></main></body></html>

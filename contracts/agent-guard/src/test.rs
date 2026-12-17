@@ -142,6 +142,31 @@ fn freeze_blocks_payments_and_pending_approvals() {
 }
 
 #[test]
+fn policy_edit_does_not_lift_a_freeze() {
+    let s = setup();
+    s.guard.set_frozen(&s.agent, &true);
+    // owner raises the limits while the agent is frozen, with frozen: false in the new policy
+    s.guard.set_policy(
+        &s.agent,
+        &Policy {
+            per_tx_max: 900,
+            daily_limit: 2_000,
+            cosign_above: 800,
+            payees: vec![&s.env, s.shop.clone()],
+            frozen: false,
+        },
+    );
+    assert!(s.guard.policy(&s.agent).frozen);
+    assert_eq!(
+        s.guard.pay(&s.agent, &s.shop, &10),
+        Outcome::Denied(Reason::Frozen)
+    );
+    // only an explicit unfreeze lifts it, and the new limits then apply
+    s.guard.set_frozen(&s.agent, &false);
+    assert_eq!(s.guard.pay(&s.agent, &s.shop, &700), Outcome::Paid);
+}
+
+#[test]
 fn approval_rechecks_daily_budget() {
     let s = setup();
     s.guard.pay(&s.agent, &s.shop, &400); // pending #1

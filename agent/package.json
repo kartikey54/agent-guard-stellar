@@ -1,0 +1,14 @@
+{
+  "name": "agent-guard-agent",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "An AI agent that buys from an x402-style paywall through the AgentGuard vault",
+  "scripts": {
+    "start": "node run.mjs",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "^17.5.0"
+  }
+}

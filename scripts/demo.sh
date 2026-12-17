@@ -102,8 +102,12 @@ cat > deployments/$NET.json <<JSON
 }
 JSON
 
+say "an AI agent buys from an x402-style paid API through the same vault (LLM if LLM_API_KEY is set, scripted otherwise)"
+(cd agent && { [ -d node_modules ] || npm install --silent --no-audit --no-fund; })
+node agent/run.mjs | tee -a "$LOG"
+
 say "rebuild the audit trail from chain events"
-(cd audit && [ -d node_modules ] || npm install --silent --no-audit --no-fund)
+(cd audit && { [ -d node_modules ] || npm install --silent --no-audit --no-fund; })
 node audit/audit.mjs --contract "$CONTRACT" --start-ledger "$START" --network $NET \
   --out deployments/audit-$NET.html --json deployments/events-$NET.json
 echo

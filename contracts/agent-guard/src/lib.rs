@@ -5,9 +5,10 @@
 //! Stellar Asset Contract). Each agent gets its own policy:
 //!
 //! * `per_tx_max`   largest single payment the agent may make
-//! * `daily_limit`  rolling cap per UTC day (ledger time)
+//! * `daily_limit`  total the agent may spend per fixed UTC day (ledger time), not a sliding 24h
 //! * `cosign_above` payments above this need the owner's approval
 //! * `payees`       allow-list of addresses the agent may pay
+//! * `frozen`       kill switch, only cleared by `set_frozen(agent, false)`
 //!
 //! Every decision, including denials, is emitted as an event so an auditor can
 //! rebuild the full history from the chain. Denials do not revert: the call returns
@@ -306,6 +307,9 @@ impl AgentGuard {
     }
 
     /// Owner: create or replace an agent's policy.
+    ///
+    /// A policy edit never lifts a freeze: if the agent is frozen it stays frozen
+    /// until the owner calls `set_frozen(agent, false)` on purpose.
     pub fn set_policy(env: Env, agent: Address, policy: Policy) {
         owner(&env).require_auth();
         if policy.per_tx_max <= 0
@@ -316,6 +320,14 @@ impl AgentGuard {
             panic_with_error!(&env, Error::BadPolicy);
         }
         let key = DataKey::Policy(agent.clone());
+        let mut policy = policy;
+        let was_frozen = env
+            .storage()
+            .persistent()
+            .get::<_, Policy>(&key)
+            .map(|p| p.frozen)
+            .unwrap_or(false);
+        policy.frozen = policy.frozen || was_frozen;
         env.storage().persistent().set(&key, &policy);
         env.storage()
             .persistent()
