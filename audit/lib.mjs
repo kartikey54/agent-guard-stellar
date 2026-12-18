@@ -145,10 +145,11 @@ table{width:100%;border-collapse:collapse;background:#fff;border:1px solid #e3e1
 td,th{padding:8px 10px;border-bottom:1px solid #eee;text-align:left;font-size:14px;vertical-align:top}
 th{background:#fafaf7;font-weight:600}
 tr.denied td,tr.approval_denied td{background:#fff4f2}tr.cosign_requested td{background:#fffbeb}tr.approved td,tr.paid td{background:#f3fbf5}
-tr.freeze_set td{background:#f1f1ff}.wrap{overflow-x:auto}a{color:#1d4ed8}
+tr.freeze_set td{background:#f1f1ff}.wrap{overflow-x:auto}.snap{margin:6px 0 14px;padding:8px 12px;background:#fff8e1;border:1px solid #f0d58c;border-radius:6px;font-size:14px}a{color:#1d4ed8}
 </style></head><body><main>
 <h1>AgentGuard audit trail</h1>
-<div class="sub">Vault <span class="mono">${esc(contract)}</span> on Stellar ${esc(network)}. Rebuilt from on-chain events only, ${esc(generatedAt)}.</div>
+<div class="sub">Vault <span class="mono">${esc(contract)}</span> on Stellar ${esc(network)}. Rebuilt from on-chain events only.</div>
+<div class="snap"><strong>Snapshot taken ${esc(String(generatedAt).slice(0, 16).replace("T", " "))} UTC.</strong> This page is a static copy and does not update. For the live history, run <span class="mono">node audit/audit.mjs --contract ${esc(contract)}</span> or open the vault in the owner console.</div>
 <div class="cards">${cards}</div>
 <div class="wrap"><table><thead><tr><th>Ledger</th><th>Time (UTC)</th><th>Agent</th><th>Decision</th><th>Tx</th></tr></thead><tbody>
 ${lines}

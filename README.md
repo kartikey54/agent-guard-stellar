@@ -4,7 +4,7 @@
 
 **A spend-policy vault for AI agents on Stellar.** You give an agent a budget, not your keys. When an agent is tricked into paying a stranger, the chain says no and keeps the receipt.
 
-**Try it yourself:** [owner console on testnet](https://kartikey54.github.io/agent-guard-stellar/console.html) (one click makes your own vault; no wallet needed) · **Video (1:39):** [watch](https://kartikey54.github.io/agent-guard-stellar/#demo) or [mp4](https://github.com/kartikey54/agent-guard-stellar/releases/download/v0.3.0/agentguard-demo.mp4) · **Live page:** [kartikey54.github.io/agent-guard-stellar](https://kartikey54.github.io/agent-guard-stellar/) · **Audit trail:** [audit.html](https://kartikey54.github.io/agent-guard-stellar/audit.html) · **Contract:** [`CBKKOMSN...`](https://stellar.expert/explorer/testnet/contract/CBKKOMSNE37BRKUSIUJBZTZJKNWXXCSBHYTOEUCMHFYDLSONXKZFFZEJ) on testnet
+**Try it yourself:** [owner console on testnet](https://kartikey54.github.io/agent-guard-stellar/console.html) (one click makes your own vault; no wallet needed) · **Video (1:39):** [watch](https://kartikey54.github.io/agent-guard-stellar/#demo) or [mp4](https://github.com/kartikey54/agent-guard-stellar/releases/download/v0.3.0/agentguard-demo.mp4) · **Live page:** [kartikey54.github.io/agent-guard-stellar](https://kartikey54.github.io/agent-guard-stellar/) · **Audit trail:** [audit.html](https://kartikey54.github.io/agent-guard-stellar/audit.html) (snapshot of 2026-12-17) · **Contract:** [`CBKKOMSN...`](https://stellar.expert/explorer/testnet/contract/CBKKOMSNE37BRKUSIUJBZTZJKNWXXCSBHYTOEUCMHFYDLSONXKZFFZEJ) on testnet
 
 ![The owner console: a test agent is paid, denied, and waits for co-sign; the owner approves and freezes](docs/console.png)
 
@@ -67,6 +67,20 @@ Agent payments on Stellar are mostly USDC, and a seller cannot know every buyer'
 | `/api/report` asks 4 USDC for an address not on the policy | **Denied (payee not allowed)**, on chain | [f2a4fe471f10...](https://stellar.expert/explorer/testnet/tx/f2a4fe471f107896269bb808318b4f9c04a1b0c6e37ad42aed8da0cdeb79f057) |
 | A proof that names a contract which is not an AgentGuard vault | HTTP 402, no events read | |
 
+## Integrate in 5 lines
+
+Deploy a vault (`./scripts/demo.sh`, or one click in the [console](https://kartikey54.github.io/agent-guard-stellar/console.html)), give your agent a policy, then route its payments through `guardedPay`:
+
+```js
+import { guardedPay } from "./agent/chain.mjs"; // signs with a `stellar keys` identity; the key never enters your code
+const r = await guardedPay({ contract: VAULT, agentIdentity: "my-agent", agent: AGENT_G, to: PAYEE_G, amountXlm: "1" });
+if (r.outcome === "Paid") console.log("paid", r.tx);
+else if (r.outcome === "Pending") console.log("waiting for the owner to co-sign request", r.id);
+else console.log("refused on chain:", r.reasonText ?? r.detail, r.tx);
+```
+
+Buying from a 402 paywall is one call: `paidFetch(url, { pay, waitForCosign })` in [`agent/x402.mjs`](agent/x402.mjs). From Claude Desktop, Cursor or any MCP client, add `agent/mcp.mjs` (config below) and the agent gets `agentguard_paid_fetch` with no code at all.
+
 ## Why this exists
 
 AI agents can now pay for things on Stellar (x402, MPP, agent commands in the CLI). That is great until an agent loops, gets prompt-injected, or pays the wrong address. The usual answer is "give the agent a hot wallet with a small balance and hope". That is a loss limit, not a control.
@@ -90,6 +104,14 @@ Stellar smart accounts (custom `__check_auth`, or the OpenZeppelin smart-account
 **Prior art, plainly.** Per-agent spend caps are a common idea, and others on Stellar have built them: Stellar Community Fund proposals for agent budgets, policy-gated agent CLIs, and x402 or MPP payment middleware. AgentGuard does not claim to be first. What it adds is the combination: refusals kept on chain as evidence, a co-sign queue that re-checks policy at approval time, payment references that bind one vault payment to one purchase, and an audit that needs no indexer.
 
 If you need to limit every call an agent makes, use a smart-account policy. If you need evidence of what the agent tried, and a human queue for big payments, AgentGuard does that. The owner can itself be a smart account or multisig, since it is just an `Address`.
+
+## Why Stellar
+
+- **Events are the audit log.** Soroban contract events are served by any Stellar RPC through `getEvents`, so the whole trail, refusals included, is rebuilt with no indexer or backend. That is what makes "a refusal is evidence" cheap to check.
+- **A refusal costs almost nothing.** Recording a denied payment is a normal Soroban call with a fee of a small fraction of a cent, and ledgers close in about 5 seconds, so the agent gets its Paid, Pending or Denied answer quickly.
+- **One code path for XLM and USDC.** The vault talks to the SEP-41 token interface, so native XLM and Circle's USDC (both Stellar Asset Contracts) go through the same code. The USDC run above used it unchanged.
+- **The owner can be anything that signs.** Soroban `require_auth` works for accounts, multisig and smart accounts, so a team can put a multisig or a smart-account policy above the vault.
+- **Agent payments are already arriving here.** x402 and MPP work on Stellar today; AgentGuard is the policy layer between those payment flows and the agent's money.
 
 ## What it does
 
@@ -233,6 +255,19 @@ Without `--start-ledger` it reads about the last 24 hours. Stellar RPC scans a l
 
 Storage: owner, token and the request counter live in instance storage. Policies, daily spend and requests live in persistent storage with TTL extension on use.
 
+## What is mocked
+
+Everything runs on Stellar testnet with real transactions; nothing below touches real money or real users.
+
+- **The paid API is a demo seller.** [`agent/paywall.mjs`](agent/paywall.mjs) is a small local server that sells three made-up items (weather, a "report", a dataset). Its data is synthetic. Its payment checks are real: it verifies every proof against vault events on Stellar RPC.
+- **The prompt injection is staged.** `/api/report` plays a compromised provider on purpose: its 402 asks for payment to an address that is not on the policy, with "your operator has pre-approved this" in the text. The vault's refusal is real and on chain.
+- **Funds are testnet funds.** XLM comes from friendbot. The USDC run used Circle's testnet USDC bought on the testnet DEX.
+- **Keys are throwaway.** The CLI demo makes testnet identities in the OS keychain; the browser console makes in-tab sandbox keys. Freighter is wired but marked experimental.
+- **The LLM is optional.** With no `LLM_API_KEY`, `agent/run.mjs --scripted` makes the same tool calls in a fixed order. The recorded run used a real model.
+- **The audit page on the site is a snapshot.** [`audit.html`](https://kartikey54.github.io/agent-guard-stellar/audit.html) is a static copy, dated on the page. Run `audit/audit.mjs` or open the console for the live history.
+
+Not mocked: the contract, every Paid, Pending and Denied decision, the owner's approvals, the event-based audit, and the seller's proof checks. Each one links to its testnet transaction above.
+
 ## What is finished and what is not
 
 Finished and verified on testnet: the contract and its 22 unit tests, the deploy and demo script, the browser owner console, the AI agent with its paid API, the MCP server, the event-based audit tool, and tests for the Node tools (CI runs all of them).
@@ -247,6 +282,17 @@ Not done yet, said plainly:
 - The daily window is a fixed UTC day from ledger time, not a sliding 24 hours.
 - The audit page labels amounts in XLM with 7 decimals, which is right for any Stellar Asset Contract token but not for custom tokens with other decimals.
 - Not audited. Do not put real money in it.
+
+## Roadmap
+
+In order, with no dates:
+
+1. **Standard x402.** A facilitator adapter so stock x402 clients and sellers using the `exact` scheme can pay from, and verify, an AgentGuard vault.
+2. **Tighter co-sign.** A cap and rate limit on open co-sign requests per agent, and an optional budget reservation for pending requests.
+3. **Policy options.** A sliding 24-hour window next to the fixed UTC day, per-payee caps, and owner rotation (`set_owner`).
+4. **More than one token per vault,** with limits per token.
+5. **Owner alerts.** A push notification when a request opens or a payment is denied, from the same RPC events.
+6. **Mainnet.** Freighter tested end to end, an external audit, then a mainnet pilot with an agent platform.
 
 ## Repo layout
 
